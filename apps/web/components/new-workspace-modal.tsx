@@ -90,7 +90,7 @@ export function NewWorkspaceModal({ open, onClose, onCreated }: Props) {
           A workspace represents one client tenant. You&apos;ll be added as the owner.
         </p>
         <form onSubmit={submit}>
-          <label className="block text-[11px] font-medium uppercase tracking-wider text-ink-500">
+          <label className="block text-sm font-medium text-ink-500">
             Workspace name
           </label>
           <input
@@ -99,10 +99,10 @@ export function NewWorkspaceModal({ open, onClose, onCreated }: Props) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Acme Corp"
-            className="mt-2 w-full rounded-lg border border-ink-800 bg-ink-950 px-3 py-2.5 text-sm text-ink-100 placeholder:text-ink-600 outline-none transition focus:border-accent-400/60 focus:shadow-glow"
+            className="mt-2 w-full rounded-lg border border-ink-700 bg-white px-3 py-2.5 text-sm text-ink-100 placeholder:text-ink-600 outline-none transition focus:border-accent-400/60 focus:shadow-glow"
           />
           {error && (
-            <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-700">
+            <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[13px] text-rose-700">
               {error}
             </p>
           )}
@@ -117,7 +117,7 @@ export function NewWorkspaceModal({ open, onClose, onCreated }: Props) {
             <button
               type="submit"
               disabled={submitting || !name.trim()}
-              className="rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400/60 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-900"
+              className="rounded-lg bg-accent-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-300 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400/60 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-900"
             >
               {submitting ? "Creating..." : "Create workspace"}
             </button>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { useAuth } from "@/components/auth-provider";
 import { api } from "@/lib/api";
@@ -52,12 +51,12 @@ function GuestsView() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-16 pt-8 sm:px-8">
+    <div className="page">
       <header className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink-100">Guests</h1>
-        <p className="mt-1 max-w-xl text-sm text-ink-400">
-          What the receptionist remembers from earlier calls. It says welcome back, and the guest
-          does not have to explain everything again.
+        <h1 className="page-title">Guests</h1>
+        <p className="mt-3 max-w-2xl leading-7 text-ink-400">
+          What Maya remembers from earlier calls. She says welcome back, and nobody has to explain
+          everything again.
         </p>
       </header>
 
@@ -70,7 +69,7 @@ function GuestsView() {
       {guests === null ? (
         <p className="text-sm text-ink-500">Loading...</p>
       ) : guests.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-ink-800 px-6 py-14 text-center">
+        <div className="rounded-2xl bg-ink-900 px-6 py-14 text-center">
           <h2 className="text-base font-medium text-ink-200">Nobody has called yet</h2>
           <p className="mx-auto mt-1 max-w-sm text-sm text-ink-400">
             Make a test call and tell the receptionist your name and a wish. Then call a second
@@ -78,44 +77,42 @@ function GuestsView() {
           </p>
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-ink-800 rounded-2xl bg-white">
           {guests.map((guest) => (
-            <li key={guest.id} className="rounded-2xl border border-ink-800 bg-white p-5">
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <h2 className="text-base font-medium text-ink-100">
-                    {guest.name ?? "Name not known"}
-                  </h2>
-                  <p className="mt-0.5 text-xs text-ink-500">
-                    {guest.call_count === 1 ? "1 call" : `${guest.call_count} calls`}, last{" "}
-                    {formatRelative(guest.last_call_at)}
-                    {guest.phone && `, ${guest.phone}`}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => forget(guest)}
-                  aria-label={`Forget ${guest.name ?? "this guest"}`}
-                  className="shrink-0 rounded-lg p-2 text-ink-500 transition hover:bg-rose-500/10 hover:text-rose-700"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+            <li
+              key={guest.id}
+              className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-3 p-5 lg:grid-cols-[220px_1fr_auto] lg:p-6"
+            >
+              <div className="min-w-0">
+                <h2 className="text-lg font-bold tracking-tight">
+                  {guest.name ?? "Name not known"}
+                </h2>
+                <p className="text-sm leading-6 text-ink-500">
+                  {guest.call_count === 1 ? "1 call" : `${guest.call_count} calls`}, last{" "}
+                  {formatRelative(guest.last_call_at)}
+                  {guest.phone && <span className="block">{guest.phone}</span>}
+                </p>
               </div>
-              <p className="mt-3 max-w-prose text-sm leading-6 text-ink-300">
-                {guest.last_summary}
-              </p>
-              {guest.notes.length > 0 && (
-                <ul className="mt-3 flex flex-wrap gap-2">
-                  {guest.notes.map((note) => (
-                    <li
-                      key={note}
-                      className="rounded-lg bg-accent-400/10 px-2.5 py-1 text-xs text-accent-300"
-                    >
-                      {note}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <div className="col-span-2 row-start-2 lg:col-span-1 lg:col-start-2 lg:row-start-1">
+                <p className="max-w-prose leading-7 text-ink-300">{guest.last_summary}</p>
+                {guest.notes.length > 0 && (
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {guest.notes.map((note) => (
+                      <li key={note} className="rounded-md bg-fob-1/45 px-2.5 py-1 text-sm font-medium">
+                        {note}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => forget(guest)}
+                aria-label={`Forget ${guest.name ?? "this guest"}`}
+                className="h-10 rounded-lg px-3 text-sm font-medium text-ink-400 transition hover:bg-rose-500/10 hover:text-rose-700"
+              >
+                Forget
+              </button>
             </li>
           ))}
         </ul>

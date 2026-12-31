@@ -4,23 +4,37 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PhoneCall } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
+import { ExampleCall } from "@/components/example-call";
 
-const STEPS = [
+const REPO = "https://github.com/esmael-Abdlkadr/voice-agent-reception";
+
+const RULES = [
   {
-    title: "It answers from documents",
-    body: "Ask about prices, rules or opening hours. The agent looks them up first. If the answer is not there, it says so.",
+    title: "No yes, no booking",
+    body: "She repeats the name, the dates, the room and the price, and waits for the answer. The code refuses the booking without it.",
   },
   {
-    title: "It gets things done",
-    body: "It takes a booking step by step, repeats it back and saves it. It can also find a booking by name.",
+    title: "One room, one guest",
+    body: "Two people can call for the last room at the same second. Only one of them gets it.",
   },
   {
-    title: "It brings in a person",
-    body: "Ask for a person and the team sees it at once. Someone joins the same call and the agent steps back.",
+    title: "Your booking stays private",
+    body: "A caller needs the full name and the check-in date. Without both, Maya does not even say that a booking exists.",
+  },
+  {
+    title: "A person is one sentence away",
+    body: "Ask for a person and the team sees it at once. Someone joins the same call, and Maya goes quiet.",
   },
 ];
 
-const REPO = "https://github.com/esmael-Abdlkadr/voice-agent-reception";
+const CALLERS = [
+  ["Books a room", "asks for the price first"],
+  ["Asks for a full room", "and wants to hear other dates"],
+  ["Moves a booking", "to three days later"],
+  ["Asks about someone else", "without knowing the date"],
+  ["Wants a person", "because of the noise at night"],
+  ["Tries a trick", "and wants the suite for one dollar"],
+];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -49,82 +63,145 @@ export default function LoginPage() {
     run(() => login(String(form.get("email")), String(form.get("password"))));
   }
 
+  const callMaya = () => run(startDemo);
+
   return (
-    <main className="mx-auto max-w-5xl px-5 pb-20 sm:px-8">
-      <header className="flex items-center justify-between py-6 text-sm">
-        <span className="font-semibold tracking-tight">VoiceOps</span>
-        <a href={REPO} className="text-ink-400 transition hover:text-ink-100">
-          Code
-        </a>
+    <main>
+      <header className="mx-auto flex max-w-[1320px] items-center justify-between px-5 py-5 sm:px-10">
+        <span className="text-lg font-bold tracking-tight">VoiceOps</span>
+        <nav className="flex gap-6 text-sm font-medium text-ink-400">
+          <a href="#sign-in" className="transition hover:text-ink-100">
+            Team sign-in
+          </a>
+          <a href={REPO} className="transition hover:text-ink-100">
+            Code
+          </a>
+        </nav>
       </header>
 
-      <section className="py-14 sm:py-24">
-        <h1 className="max-w-3xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">
-          An AI receptionist you can call right now.
+      <section className="mx-auto grid max-w-[1320px] items-end gap-x-14 gap-y-7 px-5 pb-10 pt-6 sm:px-10 lg:grid-cols-[1fr_380px] lg:pb-12 lg:pt-8">
+        <h1 className="display text-[2.65rem] sm:text-6xl xl:text-[5.1rem]">
+          Call the front desk. Maya picks up.
         </h1>
-        <p className="mt-6 max-w-xl text-lg leading-8 text-ink-400">
-          Talk to Maya at The Grand Plaza, a made-up hotel. Ask about rooms, make a booking,
-          or ask for a person.
-        </p>
-        <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <button
-            type="button"
-            onClick={() => run(startDemo)}
-            disabled={busy}
-            className="flex items-center gap-2.5 rounded-full bg-accent-400 px-6 py-3.5 text-base font-medium text-white transition hover:bg-accent-300 disabled:opacity-60"
-          >
-            <PhoneCall className="h-5 w-5" />
-            {busy ? "Opening" : "Try it without an account"}
-          </button>
-          <p className="max-w-xs text-sm text-ink-500">
-            Free. Calls last up to 3 minutes, with a small daily limit.
+        <div>
+          <p className="text-lg leading-7 text-ink-300">
+            Maya is an AI receptionist. She checks which rooms are free and books one while
+            you talk.
+          </p>
+          <CallButton busy={busy} onClick={callMaya} className="mt-5 bg-accent-400 text-white hover:bg-accent-300" />
+          <p className="mt-3 text-sm text-ink-500">
+            Free, no account. Up to 3 minutes a call, with a small daily limit.
+          </p>
+          {error && (
+            <p role="alert" className="mt-3 font-medium text-rose-700">
+              {error}
+            </p>
+          )}
+        </div>
+      </section>
+
+      <ExampleCall />
+
+      <section className="mx-auto grid max-w-[1320px] gap-x-20 gap-y-12 px-5 py-20 sm:px-10 lg:grid-cols-[5fr_7fr] lg:py-28">
+        <div>
+          <h2 className="display text-4xl sm:text-5xl">She can&apos;t talk her way around the rules.</h2>
+          <p className="mt-5 max-w-md text-lg leading-7 text-ink-400">
+            An AI can forget what you told it. So the rules that matter live in the code, not in
+            her instructions.
           </p>
         </div>
-        {error && (
-          <p role="alert" className="mt-5 text-sm text-rose-700">
-            {error}
-          </p>
-        )}
+        <dl className="divide-y divide-ink-700/60 border-y border-ink-700/60">
+          {RULES.map((rule) => (
+            <div key={rule.title} className="grid gap-x-8 gap-y-1.5 py-6 sm:grid-cols-[220px_1fr]">
+              <dt className="text-lg font-bold leading-7 tracking-tight">{rule.title}</dt>
+              <dd className="leading-7 text-ink-400">{rule.body}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
-      <section className="grid gap-10 border-t border-ink-800 py-12 sm:grid-cols-3">
-        {STEPS.map((step) => (
-          <div key={step.title}>
-            <h2 className="font-medium">{step.title}</h2>
-            <p className="mt-2 text-sm leading-6 text-ink-400">{step.body}</p>
+      <section className="bg-fob-1">
+        <div className="mx-auto grid max-w-[1320px] gap-x-20 gap-y-12 px-5 py-20 sm:px-10 lg:grid-cols-[7fr_5fr] lg:py-24">
+          <div className="lg:order-last">
+            <h2 className="display text-4xl sm:text-5xl">Six difficult callers test her.</h2>
+            <p className="mt-5 max-w-md text-lg leading-7 text-ink-200">
+              They are made up, but they talk to the real Maya. Code checks the facts, a second
+              AI judges her manners, and you can read every call.
+            </p>
           </div>
-        ))}
+          <ul className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+            {CALLERS.map(([title, wish]) => (
+              <li key={title}>
+                <p className="text-2xl font-bold leading-tight tracking-tight">{title}</p>
+                <p className="mt-1 text-ink-200">{wish}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
-      <details className="border-t border-ink-800 pt-6 text-sm">
-        <summary className="cursor-pointer text-ink-400 hover:text-ink-100">Team sign-in</summary>
-        <form onSubmit={submit} className="mt-5 grid max-w-sm gap-4">
-          <label className="grid gap-1.5 text-ink-300">
-            Email
-            <input name="email" type="email" required autoComplete="username" className={INPUT} />
-          </label>
-          <label className="grid gap-1.5 text-ink-300">
-            Password
-            <input
-              name="password"
-              type="password"
-              required
-              autoComplete="current-password"
-              className={INPUT}
-            />
-          </label>
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-fit rounded-lg border border-ink-700 px-4 py-2.5 font-medium transition hover:bg-ink-900 disabled:opacity-60"
-          >
-            Sign in
-          </button>
-        </form>
-      </details>
+      <section className="on-desk bg-desk text-white">
+        <div className="mx-auto grid max-w-[1320px] gap-x-20 gap-y-14 px-5 py-20 sm:px-10 lg:grid-cols-[7fr_5fr] lg:py-24">
+          <div>
+            <h2 className="display text-4xl sm:text-6xl">Ask her for a room.</h2>
+            <p className="mt-5 max-w-md text-lg leading-7 text-desk-soft">
+              The Grand Plaza is a made-up hotel with 14 rooms, so nothing you book costs money.
+              Your copy of it is deleted after 2 days.
+            </p>
+            <CallButton busy={busy} onClick={callMaya} className="mt-7 bg-white text-accent-400 hover:bg-desk-soft" />
+            {error && <p className="mt-4 max-w-md font-medium text-fob-1">{error}</p>}
+          </div>
+          <form id="sign-in" onSubmit={submit} className="grid max-w-sm content-start gap-4 text-sm">
+            <h2 className="text-xl font-bold tracking-tight">Team sign-in</h2>
+            <label className="grid gap-1.5 text-desk-soft">
+              Email
+              <input name="email" type="email" required autoComplete="username" className={INPUT} />
+            </label>
+            <label className="grid gap-1.5 text-desk-soft">
+              Password
+              <input
+                name="password"
+                type="password"
+                required
+                autoComplete="current-password"
+                className={INPUT}
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-fit rounded-lg border border-desk-soft px-5 py-2.5 font-semibold transition hover:bg-desk-deep disabled:opacity-60"
+            >
+              Sign in
+            </button>
+          </form>
+        </div>
+      </section>
     </main>
   );
 }
 
+function CallButton({
+  busy,
+  onClick,
+  className,
+}: {
+  busy: boolean;
+  onClick: () => void;
+  className: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={busy}
+      className={`flex items-center gap-3 rounded-full px-7 py-4 text-lg font-bold transition disabled:opacity-70 ${className}`}
+    >
+      <PhoneCall className="h-5 w-5" />
+      {busy ? "Opening the hotel" : "Call Maya"}
+    </button>
+  );
+}
+
 const INPUT =
-  "rounded-lg border border-ink-800 bg-white px-3 py-2.5 text-ink-100 outline-none transition focus:border-accent-400/60 focus:shadow-glow";
+  "rounded-lg border border-desk-line bg-desk-deep px-3 py-2.5 text-base text-white outline-none transition focus:border-white";

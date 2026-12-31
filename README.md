@@ -4,13 +4,13 @@ A voice receptionist for hotels. It answers from the hotel's own documents, book
 
 **Try it: [voice-agent-reception.vercel.app](https://voice-agent-reception.vercel.app)**
 
-Click "Try it without an account", then "Start call", and talk through your microphone. The hotel, its guests and its prices are made up.
+Click "Call Maya", then "Start call", and talk through your microphone. The hotel, its guests and its prices are made up.
 
 ![A call with the receptionist](docs/call.png)
 
 ## What it does
 
-- **Books real rooms.** The agent checks which rooms are free, says the price, and books, moves or cancels a stay. If a room is full, it offers the nearest free dates. The room board changes while the call is still running.
+- **Books real rooms.** The agent checks which rooms are free, says the price, and books, moves or cancels a stay. If a room is full, it offers the nearest free dates. On the call page every free room is a key on a rack. When a room is booked, its key leaves the hook while the call is still running.
 - **Remembers guests.** A guest who calls again hears "Welcome back, Laura" and does not have to repeat their wishes. The team can read or delete everything that is kept.
 - **Answers from documents.** Upload a PDF, text or Markdown file. The agent searches it before it answers, and says so when the answer is not there.
 - **Hands the call to a person.** When the caller asks for a person, an alert appears on the Live page. Someone clicks "Join call", the agent says who is on the line, and then it stays quiet.

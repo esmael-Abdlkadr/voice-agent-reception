@@ -16,8 +16,8 @@ html,
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: #fbfcfb;
-  color: #15211d;
+  background-color: #eef2f9;
+  color: #0f1b3a;
 }
 
 button,
@@ -30,11 +30,11 @@ select {
 }
 
 ::selection {
-  background: rgba(15, 118, 110, 0.2);
+  background: rgba(27, 58, 156, 0.2);
 }
 
 :focus-visible {
-  outline: 2px solid rgba(15, 118, 110, 0.55);
+  outline: 2px solid rgba(27, 58, 156, 0.7);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -47,10 +47,101 @@ select {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #c3cec9;
+  background: #b4c0d6;
   border-radius: 999px;
-  border: 2px solid #fbfcfb;
+  border: 2px solid #eef2f9;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #8b9993;
+  background: #626e8a;
+}
+
+@layer components {
+  .display {
+    font-stretch: 118%;
+    font-weight: 750;
+    letter-spacing: -0.025em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+
+  .page {
+    @apply w-full max-w-[1120px] px-5 pb-20 pt-8 sm:px-10 sm:pt-10;
+  }
+
+  .page-title {
+    @apply text-[2rem] text-ink-100 sm:text-[2.5rem];
+    font-stretch: 116%;
+    font-weight: 720;
+    letter-spacing: -0.022em;
+    line-height: 1.08;
+  }
+
+  .on-desk :focus-visible,
+  .on-desk:focus-visible {
+    outline-color: #ffffff;
+  }
+
+  .key {
+    transform-origin: 50% 8%;
+    transition:
+      transform 900ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 500ms ease-out 250ms;
+  }
+
+  .key[data-taken="true"] {
+    opacity: 0;
+    transform: translateY(-34px) rotate(-9deg);
+    pointer-events: none;
+  }
+
+  .key-swing {
+    transform-origin: 50% 8%;
+    transform: rotate(calc(var(--swing, 0) * var(--lean, 1) * 1deg));
+    transition: transform 260ms ease-out;
+  }
+
+  .key:hover .key-swing {
+    animation: brush 1100ms cubic-bezier(0.3, 0, 0.3, 1);
+  }
+
+  .slip-in {
+    animation: slip-in 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes brush {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(7deg);
+  }
+  45% {
+    transform: rotate(-5deg);
+  }
+  70% {
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes slip-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-14px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
 }

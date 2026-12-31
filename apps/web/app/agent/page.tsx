@@ -1,11 +1,12 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { Bot, Plus, Save, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Bot, PhoneCall, Plus, Save, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
+import { EmptyPage } from "@/components/empty-page";
 import { useAuth } from "@/components/auth-provider";
 import { ReadOnlyBanner } from "@/components/read-only-banner";
-import { TestCallPanel } from "@/components/test-call-panel";
 import { api } from "@/lib/api";
 import type { Agent, AgentCreate } from "@/lib/types";
 
@@ -55,7 +56,7 @@ function AgentConfig() {
 
   if (currentWorkspaceId === null) {
     return (
-      <EmptyShell
+      <EmptyPage
         title={workspaces.length === 0 ? "No workspaces yet" : "No workspace selected"}
         body={
           workspaces.length === 0
@@ -67,7 +68,7 @@ function AgentConfig() {
             <button
               type="button"
               onClick={openNewWorkspaceModal}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-300"
             >
               <Plus className="h-4 w-4" />
               Create workspace
@@ -79,32 +80,43 @@ function AgentConfig() {
   }
 
   if (agents === null) {
-    return <EmptyShell title="Loading agents..." body="" />;
+    return <EmptyPage title="Loading agents..." body="" />;
   }
 
   const selected = agents.find((a) => a.id === selectedId) ?? null;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-8">
+    <div className="page">
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink-100">
+          <h1 className="page-title">
             Agent
           </h1>
-          <p className="mt-1 text-sm text-ink-400">
+          <p className="mt-3 max-w-2xl leading-7 text-ink-400">
             How the AI receptionist sounds and behaves on this workspace&apos;s calls.
           </p>
         </div>
-        {agents.length > 0 && canEdit && (
-          <button
-            type="button"
-            onClick={() => setSelectedId(-1)}
-            className="flex items-center gap-1.5 rounded-lg border border-ink-800 bg-ink-900 px-3 py-2 text-sm text-ink-200 transition hover:border-ink-700 hover:bg-ink-800"
-          >
-            <Plus className="h-4 w-4" />
-            New agent
-          </button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {agents.length > 0 && canEdit && (
+            <button
+              type="button"
+              onClick={() => setSelectedId(-1)}
+              className="flex h-11 items-center gap-2 rounded-full px-4 font-semibold text-ink-300 transition hover:bg-ink-900 hover:text-ink-100"
+            >
+              <Plus className="h-4 w-4" />
+              New agent
+            </button>
+          )}
+          {selected?.is_active && (
+            <Link
+              href={`/call?agent=${selected.id}`}
+              className="flex h-11 items-center gap-2 rounded-full bg-accent-400 px-5 font-semibold text-white transition hover:bg-accent-300"
+            >
+              <PhoneCall className="h-4 w-4" />
+              Call this agent
+            </Link>
+          )}
+        </div>
       </header>
 
       {error && (
@@ -121,7 +133,7 @@ function AgentConfig() {
             <button
               type="button"
               onClick={() => setSelectedId(-1)}
-              className="flex w-full items-center gap-2 rounded-xl border border-dashed border-ink-800 px-3 py-4 text-left text-sm text-ink-400 transition hover:border-accent-400/40 hover:text-ink-200"
+              className="flex w-full items-center gap-2 rounded-xl bg-ink-900 px-3 py-4 text-left text-sm text-ink-400 transition hover:border-accent-400/40 hover:text-ink-200"
             >
               <Plus className="h-4 w-4 text-ink-600" />
               Create your first agent
@@ -135,7 +147,7 @@ function AgentConfig() {
               className={`flex w-full items-start gap-2.5 rounded-lg border px-3 py-3 text-left transition ${
                 selectedId === agent.id
                   ? "border-accent-400/40 bg-accent-400/[0.06]"
-                  : "border-ink-800 bg-ink-900/30 hover:border-ink-700 hover:bg-ink-900"
+                  : "border-ink-800 bg-white hover:border-ink-700 hover:bg-ink-900"
               }`}
             >
               <Bot
@@ -147,7 +159,7 @@ function AgentConfig() {
                 <div className="truncate text-sm font-medium text-ink-100">
                   {agent.name}
                 </div>
-                <div className="truncate text-[11px] text-ink-500">
+                <div className="truncate text-[13px] text-ink-500">
                   {agent.is_active ? "active" : "inactive"} · {agent.llm_model}
                 </div>
               </div>
@@ -156,7 +168,7 @@ function AgentConfig() {
         </aside>
 
         <section className="space-y-5">
-          <div className="rounded-2xl border border-ink-800 bg-ink-900/30 p-6">
+          <div className="rounded-2xl border border-ink-800 bg-white p-6">
             {selectedId === -1 ? (
               <AgentForm
                 key="new"
@@ -187,7 +199,7 @@ function AgentConfig() {
                   <button
                     type="button"
                     onClick={() => setSelectedId(-1)}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300"
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3 py-2 text-sm font-medium text-white transition hover:bg-accent-300"
                   >
                     <Plus className="h-4 w-4" />
                     Create agent
@@ -197,13 +209,6 @@ function AgentConfig() {
             )}
           </div>
 
-          {selected && selected.is_active && (
-            <TestCallPanel
-              workspaceId={currentWorkspaceId}
-              agentId={selected.id}
-              agentName={selected.name}
-            />
-          )}
         </section>
       </div>
     </div>
@@ -279,7 +284,7 @@ function AgentForm({
         <h2 className="text-base font-medium text-ink-100">
           {isNew ? "New agent" : agent!.name}
         </h2>
-        <p className="mt-0.5 text-xs text-ink-500">
+        <p className="mt-0.5 text-[13px] text-ink-500">
           {isNew
             ? "Configure the agent that will answer calls."
             : `Last updated ${new Date(agent!.updated_at).toLocaleString()}`}
@@ -391,7 +396,7 @@ function AgentForm({
           <button
             type="submit"
             disabled={submitting || !name.trim()}
-            className="flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300 disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-lg bg-accent-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-300 disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
             {submitting ? "Saving..." : isNew ? "Create agent" : "Save changes"}
@@ -403,7 +408,7 @@ function AgentForm({
 }
 
 const inputClass =
-  "mt-2 w-full rounded-lg border border-ink-800 bg-ink-950 px-3 py-2.5 text-sm text-ink-100 placeholder:text-ink-600 outline-none transition focus:border-accent-400/60 focus:shadow-glow";
+  "mt-2 w-full rounded-lg border border-ink-700 bg-white px-3 py-2.5 text-sm text-ink-100 placeholder:text-ink-600 outline-none transition focus:border-accent-400/60 focus:shadow-glow";
 
 function Field({
   label,
@@ -416,32 +421,11 @@ function Field({
 }) {
   return (
     <div>
-      <label className="block text-[11px] font-medium uppercase tracking-wider text-ink-500">
+      <label className="block text-sm font-medium text-ink-500">
         {label}
       </label>
       {children}
-      {hint && <p className="mt-1.5 text-[11px] text-ink-500">{hint}</p>}
-    </div>
-  );
-}
-
-function EmptyShell({
-  title,
-  body,
-  cta,
-}: {
-  title: string;
-  body: string;
-  cta?: React.ReactNode;
-}) {
-  return (
-    <div className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-8">
-      <div className="grid place-items-center rounded-2xl border border-ink-800 bg-ink-900/30 py-20 text-center">
-        <Bot className="mb-3 h-6 w-6 text-ink-600" />
-        <h2 className="text-base font-medium text-ink-200">{title}</h2>
-        {body && <p className="mt-1 max-w-sm text-sm text-ink-500">{body}</p>}
-        {cta}
-      </div>
+      {hint && <p className="mt-1.5 text-[13px] text-ink-500">{hint}</p>}
     </div>
   );
 }

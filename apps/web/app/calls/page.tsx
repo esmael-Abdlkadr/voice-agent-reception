@@ -2,40 +2,26 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  AlertTriangle,
-  ArrowUpRight,
-  Bot,
-  CheckCircle2,
-  Clock,
-  Loader2,
-  PhoneCall,
-  PhoneOff,
-  Plus,
-  User,
-  Wrench,
-} from "lucide-react";
+import { Loader2, PhoneCall, Plus } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
+import { CallTimeline, timelineOf } from "@/components/call-timeline";
+import { EmptyPage } from "@/components/empty-page";
 import { useAuth } from "@/components/auth-provider";
 import { JoinCallPanel } from "@/components/join-call-panel";
+import { StatusTag } from "@/components/status-tag";
 import { api } from "@/lib/api";
 import { useCallStream, type StreamedTool, type StreamedTurn } from "@/lib/use-call-stream";
-import { callerLabel, formatRelative, isMadeUpCaller } from "@/lib/format";
-import type {
-  CallDetail,
-  CallStatus,
-  CallSummary,
-  CallToolCall,
-} from "@/lib/types";
+import { callerLabel, callSummary, formatRelative, isMadeUpCaller } from "@/lib/format";
+import type { CallDetail, CallStatus, CallSummary } from "@/lib/types";
 
 type StatusFilter = "all" | CallStatus;
 
 const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "All" },
-  { value: "completed", label: "Completed" },
-  { value: "active", label: "Active" },
-  { value: "escalated", label: "Escalated" },
-  { value: "failed", label: "Failed" },
+  { value: "completed", label: "Finished" },
+  { value: "active", label: "On the line" },
+  { value: "escalated", label: "Asked for a person" },
+  { value: "failed", label: "Dropped" },
 ];
 
 export default function CallsPage() {
@@ -143,7 +129,7 @@ function CallsView() {
 
   if (currentWorkspaceId === null) {
     return (
-      <EmptyShell
+      <EmptyPage
         title={workspaces.length === 0 ? "No workspaces yet" : "No workspace selected"}
         body={
           workspaces.length === 0
@@ -155,7 +141,7 @@ function CallsView() {
             <button
               type="button"
               onClick={openNewWorkspaceModal}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-300"
             >
               <Plus className="h-4 w-4" />
               Create workspace
@@ -168,18 +154,17 @@ function CallsView() {
 
   return (
     <div className="flex flex-col lg:h-screen">
-      <header className="border-b border-ink-800/80 bg-ink-950 px-4 py-6 sm:px-8">
+      <header className="border-b border-ink-800 px-5 pb-6 pt-8 sm:px-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-ink-100">
+            <h1 className="page-title">
               Calls
             </h1>
-            <p className="mt-1 text-sm text-ink-400">
-              Every call this workspace has handled. Click a row for the
-              transcript and tool calls.
+            <p className="mt-3 max-w-2xl leading-7 text-ink-400">
+              What was said, and what Maya did about it.
             </p>
           </div>
-          <div className="flex items-center gap-1 rounded-lg border border-ink-800 bg-ink-900/60 p-0.5">
+          <div role="group" aria-label="Show" className="flex max-w-full gap-1 overflow-x-auto">
             {STATUS_FILTERS.map((f) => {
               const active = statusFilter === f.value;
               return (
@@ -187,10 +172,9 @@ function CallsView() {
                   key={f.value}
                   type="button"
                   onClick={() => setStatusFilter(f.value)}
-                  className={`rounded-md px-2.5 py-1 text-xs transition ${
-                    active
-                      ? "bg-ink-100 text-ink-900"
-                      : "text-ink-400 hover:bg-ink-800/60 hover:text-ink-200"
+                  aria-pressed={active}
+                  className={`h-9 shrink-0 rounded-lg px-3 text-sm font-medium transition ${
+                    active ? "bg-ink-100 text-white" : "text-ink-400 hover:bg-ink-900 hover:text-ink-100"
                   }`}
                 >
                   {f.label}
@@ -207,7 +191,7 @@ function CallsView() {
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside className="max-h-72 w-full shrink-0 overflow-y-auto border-b border-ink-800/80 lg:max-h-none lg:w-[340px] lg:border-b-0 lg:border-r bg-ink-950">
+        <aside className="max-h-80 w-full shrink-0 overflow-y-auto border-b border-ink-800 bg-white lg:max-h-none lg:w-[340px] lg:border-b-0 lg:border-r">
           {calls === null ? (
             <p className="px-5 py-4 text-sm text-ink-500">Loading...</p>
           ) : filtered.length === 0 ? (
@@ -216,9 +200,9 @@ function CallsView() {
               <p className="text-sm font-medium text-ink-200">
                 {calls.length === 0 ? "No calls yet" : "No calls match this filter"}
               </p>
-              <p className="mt-1 max-w-[260px] text-xs text-ink-500">
+              <p className="mt-1 max-w-[260px] text-[13px] text-ink-500">
                 {calls.length === 0
-                  ? "Calls show up here once a caller talks to the agent. Try one yourself on the Test call page."
+                  ? "Calls show up here once a caller talks to the agent. Try one yourself on the Call Maya page."
                   : "Try All to see everything in this workspace."}
               </p>
             </div>
@@ -229,27 +213,25 @@ function CallsView() {
                   <button
                     type="button"
                     onClick={() => selectCall(c.id)}
-                    className={`flex w-full flex-col gap-1 px-5 py-3.5 text-left transition ${
-                      selectedId === c.id
-                        ? "bg-ink-900"
-                        : "hover:bg-ink-900/50"
+                    aria-current={selectedId === c.id ? "true" : undefined}
+                    className={`w-full px-5 py-4 text-left transition ${
+                      selectedId === c.id ? "bg-ink-900" : "hover:bg-ink-950"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <StatusDot status={c.status} />
-                        <span className="truncate text-sm text-ink-100">
-                          {callerLabel(c)}
-                        </span>
-                      </div>
-                      <span className="shrink-0 text-[11px] tabular-nums text-ink-500">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="truncate font-semibold">{callerLabel(c)}</span>
+                      <span className="shrink-0 text-[13px] tabular-nums text-ink-500">
                         {formatRelative(c.started_at)}
                       </span>
-                    </div>
-                    <div className="flex items-center gap-2 text-[11px] text-ink-500">
-                      <span className="shrink-0 tabular-nums">{formatDuration(c.duration_ms)}</span>
-                      {c.summary && <span className="truncate">{c.summary}</span>}
-                    </div>
+                    </span>
+                    <span className="mt-1 line-clamp-2 text-sm leading-5 text-ink-400">
+                      {callSummary(c)}
+                    </span>
+                    {c.status !== "completed" && (
+                      <span className="mt-2 block">
+                        <StatusTag status={c.status} />
+                      </span>
+                    )}
                   </button>
                 </li>
               ))}
@@ -257,7 +239,7 @@ function CallsView() {
           )}
         </aside>
 
-        <section className="min-w-0 flex-1 overflow-y-auto bg-ink-950">
+        <section className="min-w-0 flex-1 overflow-y-auto">
           {selectedId === null ? (
             <EmptyState
               icon={<PhoneCall className="h-5 w-5" />}
@@ -282,13 +264,6 @@ function CallsView() {
   );
 }
 
-type MergedTurn = {
-  key: string;
-  role: "user" | "agent";
-  text: string;
-  ts_ms: number;
-};
-
 function CallDetailPanel({
   call,
   liveTurns,
@@ -299,291 +274,69 @@ function CallDetailPanel({
   liveTools: StreamedTool[];
 }) {
   const isLive = call.status === "active";
-
-  const turns: MergedTurn[] = [];
-  const seen = new Set<string>();
-  for (const t of call.turns) {
-    const k = `${t.ts_ms}:${t.role}`;
-    seen.add(k);
-    turns.push({ key: `db-${t.id}`, role: t.role, text: t.text, ts_ms: t.ts_ms });
-  }
-  for (const t of liveTurns) {
-    const k = `${t.ts_ms}:${t.role}`;
-    if (seen.has(k)) continue;
-    seen.add(k);
-    turns.push({ key: `live-${k}`, role: t.role, text: t.text, ts_ms: t.ts_ms });
-  }
-  turns.sort((a, b) => a.ts_ms - b.ts_ms);
-
-  const toolCount = call.tool_calls.length + (isLive ? liveTools.length : 0);
+  const moments = timelineOf(call, liveTurns, liveTools);
 
   return (
-    <div className="grid gap-8 px-4 py-8 sm:px-8 xl:grid-cols-[1fr_260px]">
-      <article className="space-y-7">
-        <header className="flex flex-wrap items-center gap-2">
-          <StatusBadge status={call.status} />
-          {isLive && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent-400/30 bg-accent-400/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-accent-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent-400 animate-pulse-glow" />
-              Live
-            </span>
-          )}
-          <h2 className="text-xl font-semibold tracking-tight text-ink-100">
-            {callerLabel(call)}
-          </h2>
-          <span className="text-xs text-ink-500">
-            · {formatRelative(call.started_at)}
-          </span>
-        </header>
-
-        {isLive && !isMadeUpCaller(call) && <JoinCallPanel call={call} />}
-
-        {call.summary && (
-          <p className="max-w-prose text-base leading-7 text-ink-200">{call.summary}</p>
-        )}
-
-        {(call.tool_calls.length > 0 || (isLive && liveTools.length > 0)) && (
-          <section>
-            <h3 className="mb-2 text-[11px] font-medium uppercase tracking-wider text-ink-500">
-              Tool calls · {toolCount}
-            </h3>
-            <ul className="space-y-2">
-              {call.tool_calls.map((tc) => (
-                <ToolCallRow key={tc.id} tc={tc} />
-              ))}
-              {isLive &&
-                liveTools.map((tc, i) => (
-                  <LiveToolRow key={`live-tool-${i}`} tc={tc} />
-                ))}
-            </ul>
-          </section>
-        )}
-
-        <section>
-          <h3 className="mb-3 flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-ink-500">
-            Transcript · {turns.length} {turns.length === 1 ? "turn" : "turns"}
-            {isLive && (
-              <span className="inline-flex items-center gap-1 text-accent-300">
-                <span className="h-1 w-1 rounded-full bg-accent-400 animate-pulse-glow" />
-                streaming
-              </span>
-            )}
-          </h3>
-          {turns.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-ink-800 px-4 py-10 text-center text-sm text-ink-500">
-              {isLive
-                ? "Waiting for the conversation to begin…"
-                : "No transcript captured. The caller may have hung up before speaking."}
-            </p>
-          ) : (
-            <ol className="space-y-3">
-              {turns.map((turn) => (
-                <TranscriptBubble key={turn.key} turn={turn} />
-              ))}
-            </ol>
-          )}
-        </section>
-      </article>
-
-      <aside className="space-y-2.5 text-sm">
-        <MetaRow icon={<Clock className="h-3.5 w-3.5" />} label="Duration">
-          <span className="tabular-nums">{formatDuration(call.duration_ms)}</span>
-        </MetaRow>
-        <MetaRow icon={<PhoneCall className="h-3.5 w-3.5" />} label="Started">
-          {new Date(call.started_at).toLocaleString()}
-        </MetaRow>
-        {call.ended_at && (
-          <MetaRow icon={<PhoneOff className="h-3.5 w-3.5" />} label="Ended">
-            {new Date(call.ended_at).toLocaleString()}
-          </MetaRow>
-        )}
-        <MetaRow icon={<Bot className="h-3.5 w-3.5" />} label="Agent">
-          {call.agent_id ? `Agent #${call.agent_id}` : "—"}
-        </MetaRow>
-        <MetaRow icon={<User className="h-3.5 w-3.5" />} label="Caller">
-          {call.caller_identity}
-        </MetaRow>
-        {call.outcome && (
-          <MetaRow icon={<CheckCircle2 className="h-3.5 w-3.5" />} label="Outcome">
-            {call.outcome === "person_joined" ? "A person joined the call" : call.outcome}
-          </MetaRow>
-        )}
-        {call.escalation_reason && (
-          <MetaRow icon={<ArrowUpRight className="h-3.5 w-3.5" />} label="Escalation">
-            {call.escalation_reason}
-          </MetaRow>
-        )}
-        <MetaRow label="LiveKit room">
-          <span className="font-mono text-[11px] text-ink-300">
-            {call.livekit_room_id}
-          </span>
-        </MetaRow>
-      </aside>
-    </div>
-  );
-}
-
-function TranscriptBubble({
-  turn,
-}: {
-  turn: { role: "user" | "agent"; text: string; ts_ms: number };
-}) {
-  const isUser = turn.role === "user";
-  return (
-    <li className={`flex gap-2.5 ${isUser ? "" : "flex-row-reverse"}`}>
-      <div
-        className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] ${
-          isUser
-            ? "bg-ink-800 text-ink-300"
-            : "bg-accent-400/15 text-accent-300"
-        }`}
-      >
-        {isUser ? <User className="h-3.5 w-3.5" /> : <Bot className="h-3.5 w-3.5" />}
-      </div>
-      <div
-        className={`max-w-[72%] rounded-xl border px-3.5 py-2.5 ${
-          isUser
-            ? "border-ink-800 bg-ink-900/60 text-ink-100"
-            : "border-accent-400/20 bg-accent-400/[0.06] text-ink-100"
-        }`}
-      >
-        <p className="whitespace-pre-wrap text-sm leading-5">{turn.text}</p>
-        <p
-          className={`mt-1 font-mono text-[10px] ${
-            isUser ? "text-ink-500" : "text-accent-400"
-          }`}
-        >
-          {formatTs(turn.ts_ms)}
+    <article className="px-5 py-8 sm:px-10">
+      <header>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h2 className="text-3xl font-bold tracking-tight">{callerLabel(call)}</h2>
+          <StatusTag status={call.status} />
+        </div>
+        <p className="mt-1.5 text-ink-500">
+          {new Date(call.started_at).toLocaleString("en-US", {
+            dateStyle: "medium",
+            timeStyle: "short",
+          })}
+          {call.duration_ms !== null && `, ${formatDuration(call.duration_ms)}`}
+          {call.outcome === "person_joined" && ", a person joined the call"}
         </p>
-      </div>
-    </li>
-  );
-}
+      </header>
 
-function ToolCallRow({ tc }: { tc: CallToolCall }) {
-  const summaryArg = previewObject(tc.args_json);
-  const summaryRes = previewObject(tc.result_json);
-  return (
-    <li className="rounded-lg border border-ink-800 bg-ink-900/40 p-3 text-xs">
-      <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 font-mono font-medium text-ink-100">
-          <Wrench className="h-3.5 w-3.5 text-ink-500" />
-          {tc.tool_name}
-        </span>
-        <span className="flex items-center gap-2 text-ink-500">
-          <span className="font-mono tabular-nums">{tc.duration_ms}ms</span>
-          {tc.status === "success" ? (
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
-          ) : (
-            <AlertTriangle className="h-3.5 w-3.5 text-rose-700" />
-          )}
-        </span>
-      </div>
-      {summaryArg && (
-        <p className="mt-1.5 font-mono text-[11px] text-ink-400">
-          <span className="text-ink-600">args</span> · {summaryArg}
+      {isLive && !isMadeUpCaller(call) && (
+        <div className="mt-6">
+          <JoinCallPanel call={call} />
+        </div>
+      )}
+
+      {!isLive && (
+        <p className="mt-6 max-w-2xl text-xl font-medium leading-8 text-ink-200">
+          {callSummary(call)}
         </p>
       )}
-      {summaryRes && (
-        <p className="font-mono text-[11px] text-ink-400">
-          <span className="text-ink-600">result</span> · {summaryRes}
+      {call.escalation_reason && !isLive && (
+        <p className="mt-3 max-w-2xl leading-7 text-ink-400">
+          Why a person was called: {call.escalation_reason}
         </p>
       )}
-      <p className="mt-1 font-mono text-[10px] text-ink-600">at {formatTs(tc.ts_ms)}</p>
-    </li>
-  );
-}
 
-function LiveToolRow({ tc }: { tc: StreamedTool }) {
-  return (
-    <li className="rounded-lg border border-accent-400/20 bg-accent-400/[0.04] p-3 text-xs">
-      <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 font-mono font-medium text-ink-100">
-          <Wrench className="h-3.5 w-3.5 text-accent-400" />
-          {tc.tool_name}
-        </span>
-        <span className="flex items-center gap-2 text-ink-500">
-          <span className="font-mono tabular-nums">{tc.duration_ms}ms</span>
-          {tc.status === "success" ? (
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
-          ) : (
-            <AlertTriangle className="h-3.5 w-3.5 text-rose-700" />
-          )}
-        </span>
-      </div>
-      <p className="mt-1 font-mono text-[10px] text-accent-400">
-        at {formatTs(tc.ts_ms)}
-      </p>
-    </li>
-  );
-}
+      <section className="mt-9 border-t border-ink-800 pt-7">
+        <h3 className="mb-5 text-lg font-bold">Transcript</h3>
+        {moments.length === 0 ? (
+          <p className="text-ink-500">
+            {isLive
+              ? "Waiting for the first words."
+              : "Nothing was said. The caller may have hung up first."}
+          </p>
+        ) : (
+          <CallTimeline moments={moments} guest={call.caller_name?.split(" ")[0] ?? "Guest"} />
+        )}
+      </section>
 
-function MetaRow({
-  icon,
-  label,
-  children,
-}: {
-  icon?: React.ReactNode;
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-lg border border-ink-800 bg-ink-900/40 px-3 py-2">
-      <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-ink-500">
-        {icon}
-        {label}
-      </div>
-      <div className="mt-0.5 text-sm text-ink-100">{children}</div>
-    </div>
-  );
-}
-
-function StatusDot({ status }: { status: CallStatus }) {
-  const color =
-    status === "active"
-      ? "bg-accent-400 animate-pulse-glow"
-      : status === "completed"
-        ? "bg-emerald-500"
-        : status === "escalated"
-          ? "bg-violet-500"
-          : "bg-rose-500";
-  return <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${color}`} />;
-}
-
-function StatusBadge({ status }: { status: CallStatus }) {
-  const styles: Record<CallStatus, string> = {
-    completed: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
-    active: "bg-accent-400/10 text-accent-300 border-accent-400/30",
-    escalated: "bg-violet-500/10 text-violet-700 border-violet-500/30",
-    failed: "bg-rose-500/10 text-rose-700 border-rose-500/30",
-  };
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${styles[status]}`}
-    >
-      {status}
-    </span>
-  );
-}
-
-function EmptyShell({
-  title,
-  body,
-  cta,
-}: {
-  title: string;
-  body: string;
-  cta?: React.ReactNode;
-}) {
-  return (
-    <div className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-8">
-      <div className="grid place-items-center rounded-2xl border border-ink-800 bg-ink-900/30 py-20 text-center">
-        <PhoneCall className="mb-3 h-6 w-6 text-ink-600" />
-        <h2 className="text-base font-medium text-ink-200">{title}</h2>
-        {body && <p className="mt-1 max-w-sm text-sm text-ink-500">{body}</p>}
-        {cta}
-      </div>
-    </div>
+      <details className="mt-10 border-t border-ink-800 pt-5 text-sm text-ink-400">
+        <summary className="w-fit cursor-pointer font-medium transition hover:text-ink-100">
+          Technical details
+        </summary>
+        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
+          <dt>Caller</dt>
+          <dd className="break-all font-mono text-[13px]">{call.caller_identity}</dd>
+          <dt>Voice room</dt>
+          <dd className="break-all font-mono text-[13px]">{call.livekit_room_id}</dd>
+          <dt>Outcome</dt>
+          <dd>{call.outcome ?? "None"}</dd>
+        </dl>
+      </details>
+    </article>
   );
 }
 
@@ -598,7 +351,7 @@ function EmptyState({
 }) {
   return (
     <div className="grid place-items-center py-20 text-center">
-      <div className="mb-3 grid h-12 w-12 place-items-center rounded-full border border-ink-800 bg-ink-900/60 text-ink-500">
+      <div className="mb-3 grid h-12 w-12 place-items-center rounded-full border border-ink-800 bg-white text-ink-500">
         {icon}
       </div>
       <h2 className="text-base font-medium text-ink-100">{title}</h2>
@@ -615,21 +368,4 @@ function formatDuration(ms: number | null | undefined): string {
   const seconds = totalSeconds % 60;
   if (minutes === 0) return `${seconds}s`;
   return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
-}
-
-function formatTs(ms: number): string {
-  const totalSeconds = Math.floor(ms / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${String(seconds).padStart(2, "0")}`;
-}
-
-function previewObject(obj: Record<string, unknown>): string {
-  const entries = Object.entries(obj);
-  if (entries.length === 0) return "";
-  const repr = entries
-    .slice(0, 3)
-    .map(([k, v]) => `${k}=${typeof v === "string" ? `"${v}"` : JSON.stringify(v)}`)
-    .join(", ");
-  return repr.length > 120 ? `${repr.slice(0, 120)}...` : repr;
 }

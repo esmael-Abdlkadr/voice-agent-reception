@@ -43,7 +43,7 @@ export function WorkspaceSwitcher() {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="group flex w-full items-center gap-2.5 rounded-lg border border-ink-800 bg-ink-900/60 px-2.5 py-2 text-left text-sm transition hover:border-ink-700 hover:bg-ink-900"
+        className="group flex w-full items-center gap-2.5 rounded-lg border border-ink-800 bg-white px-2.5 py-2 text-left text-sm transition hover:border-ink-700 hover:bg-ink-900"
       >
         <div className="grid h-7 w-7 place-items-center rounded-md bg-ink-800 text-ink-300">
           <Building2 className="h-3.5 w-3.5" />
@@ -54,7 +54,7 @@ export function WorkspaceSwitcher() {
               <div className="truncate text-[13px] font-medium text-ink-100">
                 {current.name}
               </div>
-              <div className="truncate text-[10px] uppercase tracking-wider text-ink-500">
+              <div className="truncate text-[13px] capitalize text-ink-500">
                 {current.role}
               </div>
             </>
@@ -63,7 +63,7 @@ export function WorkspaceSwitcher() {
               <div className="truncate text-[13px] font-medium text-ink-300">
                 No workspace
               </div>
-              <div className="truncate text-[10px] uppercase tracking-wider text-ink-500">
+              <div className="truncate text-[13px] capitalize text-ink-500">
                 {workspaces.length === 0 ? "create one" : "select"}
               </div>
             </>
@@ -75,10 +75,10 @@ export function WorkspaceSwitcher() {
       {open && (
         <div
           role="menu"
-          className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-lg border border-ink-800 bg-ink-900 p-1 shadow-xl shadow-black/40"
+          className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-lg border border-ink-800 bg-ink-900 p-1 shadow-xl shadow-ink-100/10"
         >
           {workspaces.length === 0 ? (
-            <div className="px-3 py-2 text-xs text-ink-500">
+            <div className="px-3 py-2 text-[13px] text-ink-500">
               You have no workspaces yet.
             </div>
           ) : (
@@ -104,7 +104,7 @@ export function WorkspaceSwitcher() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[13px] font-medium">{w.name}</div>
-                    <div className="truncate text-[10px] uppercase tracking-wider text-ink-500">
+                    <div className="truncate text-[13px] capitalize text-ink-500">
                       {w.role}
                     </div>
                   </div>
