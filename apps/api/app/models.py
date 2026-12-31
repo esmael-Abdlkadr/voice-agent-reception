@@ -223,6 +223,8 @@ class Call(Base):
     escalation_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     recording_url: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
     duration_ms: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    caller_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     workspace: Mapped[Workspace] = relationship(back_populates="calls")
     agent: Mapped[Optional[Agent]] = relationship(back_populates="calls")
@@ -266,16 +268,63 @@ class CallToolCall(Base):
 
     call: Mapped[Call] = relationship(back_populates="tool_calls")
 
-class Reservation(Base):
-    """A lightweight hotel reservation REQUEST taken by the voice agent.
 
-    No live inventory: the agent records the guest's request (dates, room
-    type, party size) and staff confirm it. check_in/check_out are calendar
-    dates (a stay spans the nights between them).
-    """
+class Caller(Base):
+    __tablename__ = "callers"
+    __table_args__ = (UniqueConstraint("workspace_id", "key", name="uq_callers_workspace_key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    workspace_id: Mapped[int] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
+    key: Mapped[str] = mapped_column(String(64))
+    name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    phone: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    notes: Mapped[list[str]] = mapped_column(JSON, default=list)
+    last_summary: Mapped[str] = mapped_column(Text, default="")
+    call_count: Mapped[int] = mapped_column(Integer, default=1)
+    last_call_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class QualityRun(Base):
+    __tablename__ = "quality_runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    workspace_id: Mapped[int] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    scenario: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), default="running")
+    checks: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    room: Mapped[str] = mapped_column(String(255), unique=True)
+    sandbox_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    call_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("calls.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class RoomType(Base):
+    __tablename__ = "room_types"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    workspace_id: Mapped[int] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(128))
+    total: Mapped[int] = mapped_column(Integer)
+    max_guests: Mapped[int] = mapped_column(Integer)
+    nightly_rate: Mapped[int] = mapped_column(Integer)
+
+
+class Reservation(Base):
+    """A stay in one room. check_in and check_out are calendar dates, and the
+    room is held for the nights between them. Without a room_type_id it is
+    only a request."""
 
     __tablename__ = "reservations"
-    __table_args__ = (Index("ix_reservations_ws_checkin", "workspace_id", "check_in"),)
+    __table_args__ = (
+        Index("ix_reservations_ws_checkin", "workspace_id", "check_in"),
+        Index("ix_reservations_room_type_dates", "room_type_id", "check_in", "check_out"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     workspace_id: Mapped[int] = mapped_column(
@@ -288,6 +337,9 @@ class Reservation(Base):
     guest_phone: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     check_in: Mapped[date] = mapped_column(Date, index=True)
     check_out: Mapped[date] = mapped_column(Date)
+    room_type_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("room_types.id", ondelete="SET NULL"), nullable=True
+    )
     room_type: Mapped[str] = mapped_column(String(128), default="")
     num_guests: Mapped[int] = mapped_column(Integer, default=1)
     notes: Mapped[str] = mapped_column(Text, default="")

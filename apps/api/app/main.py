@@ -8,6 +8,7 @@ from app.config import settings
 from app.routers import (
     agents,
     auth,
+    callers,
     calls,
     events,
     health,
@@ -15,7 +16,9 @@ from app.routers import (
     knowledge,
     livekit,
     phone_numbers,
+    quality,
     reservations,
+    rooms,
     tools,
     users,
     workspaces,
@@ -40,7 +43,10 @@ app.include_router(knowledge.router)
 app.include_router(tools.router)
 app.include_router(phone_numbers.router)
 app.include_router(reservations.router)
+app.include_router(rooms.router)
+app.include_router(quality.router)
 app.include_router(calls.router)
+app.include_router(callers.router)
 app.include_router(internal.router)
 app.include_router(events.router)
 app.include_router(livekit.router)

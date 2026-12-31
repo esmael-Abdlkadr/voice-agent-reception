@@ -1,12 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BedDouble, CalendarDays, Phone, Plus, User, Users } from "lucide-react";
+import { BedDouble, CalendarDays, Pencil, Phone, Plus, User, Users } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { useAuth } from "@/components/auth-provider";
 import { ReadOnlyBanner } from "@/components/read-only-banner";
+import { RoomBoard } from "@/components/room-board";
+import { RoomsEditor } from "@/components/rooms-editor";
 import { api } from "@/lib/api";
 import type { Reservation } from "@/lib/types";
+import { useRoomBoard } from "@/lib/use-room-board";
 
 export default function ReservationsPage() {
   return (
@@ -20,6 +23,7 @@ function ReservationsView() {
   const { currentWorkspaceId, workspaces, openNewWorkspaceModal, canEdit } = useAuth();
   const [items, setItems] = useState<Reservation[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [editingRooms, setEditingRooms] = useState(false);
 
   const reload = useCallback(async () => {
     if (currentWorkspaceId === null) {
@@ -37,6 +41,8 @@ function ReservationsView() {
   useEffect(() => {
     reload();
   }, [reload]);
+
+  const { board, changed, reload: reloadBoard } = useRoomBoard(currentWorkspaceId, reload);
 
   if (currentWorkspaceId === null) {
     return (
@@ -90,8 +96,8 @@ function ReservationsView() {
           Reservations
         </h1>
         <p className="mt-1 max-w-xl text-sm text-ink-400">
-          Room reservation requests taken by the concierge. Confirm or cancel
-          each one.
+          Rooms the receptionist booked on calls, and what is still free. This page
+          updates by itself while a call is running.
         </p>
       </header>
 
@@ -103,9 +109,42 @@ function ReservationsView() {
 
       <ReadOnlyBanner />
 
+      {board && (
+        <section className="mb-10">
+          <div className="mb-3 flex items-center justify-between gap-4">
+            <h2 className="text-sm font-medium text-ink-200">Next two weeks</h2>
+            {canEdit && !editingRooms && (
+              <button
+                type="button"
+                onClick={() => setEditingRooms(true)}
+                className="flex items-center gap-1.5 rounded-lg border border-ink-800 px-2.5 py-1.5 text-xs text-ink-300 transition hover:bg-ink-900"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Edit rooms
+              </button>
+            )}
+          </div>
+          {editingRooms ? (
+            <RoomsEditor
+              workspaceId={currentWorkspaceId}
+              rooms={board.rooms}
+              onClose={() => setEditingRooms(false)}
+              onSaved={reloadBoard}
+            />
+          ) : board.rooms.length > 0 ? (
+            <RoomBoard board={board} changed={changed} />
+          ) : (
+            <p className="rounded-2xl border border-dashed border-ink-800 px-6 py-8 text-center text-sm text-ink-400">
+              Add your room types, and the receptionist can check free rooms and book them. Until
+              then it only writes down requests.
+            </p>
+          )}
+        </section>
+      )}
+
       {requested.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-amber-800">
+          <h2 className="mb-3 text-sm font-medium text-amber-800">
             Awaiting confirmation · {requested.length}
           </h2>
           <ul className="space-y-2">
@@ -122,8 +161,8 @@ function ReservationsView() {
       )}
 
       <section className="mb-8">
-        <h2 className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-500">
-          Confirmed & upcoming · {confirmed.filter((r) => new Date(r.check_out).getTime() >= now).length}
+        <h2 className="mb-3 text-sm font-medium text-ink-200">
+          Confirmed · {confirmed.filter((r) => new Date(r.check_out).getTime() >= now).length}
         </h2>
         {items === null ? (
           <p className="text-sm text-ink-500">Loading...</p>
@@ -132,7 +171,7 @@ function ReservationsView() {
             <BedDouble className="mb-2 h-5 w-5 text-ink-600" />
             <p className="text-sm text-ink-300">No confirmed reservations</p>
             <p className="mt-1 text-xs text-ink-500">
-              Requests the concierge takes appear above for you to confirm.
+              Rooms the receptionist books appear here.
             </p>
           </div>
         ) : (
@@ -152,8 +191,8 @@ function ReservationsView() {
 
       {other.length > 0 && (
         <section>
-          <h2 className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-500">
-            Past & cancelled · {other.length}
+          <h2 className="mb-3 text-sm font-medium text-ink-200">
+            Past and cancelled · {other.length}
           </h2>
           <ul className="space-y-2 opacity-60">
             {other.slice(0, 20).map((r) => (
@@ -190,12 +229,12 @@ function ResRow({
   onCancel?: () => void;
 }) {
   return (
-    <li className="flex items-center gap-4 rounded-xl border border-ink-800 bg-ink-900/30 px-4 py-3">
-      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-ink-800 text-accent-400">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-ink-800 bg-ink-900/30 px-4 py-3">
+      <div className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg bg-ink-800 text-accent-400 sm:grid">
         <BedDouble className="h-4 w-4" />
       </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 text-sm text-ink-100">
+      <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
+        <div className="flex flex-wrap items-center gap-x-2 text-sm text-ink-100">
           <User className="h-3.5 w-3.5 text-ink-500" />
           {r.guest_name}
           {r.room_type && <span className="text-ink-500">· {r.room_type}</span>}

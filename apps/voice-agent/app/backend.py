@@ -18,19 +18,25 @@ def _words(text: str) -> set[str]:
     return set(re.findall(r"\w+", text.lower()))
 
 
+def first_json(answer: str) -> str:
+    """The JSON object in a model's answer, without the words or fences around it."""
+    return answer[answer.find("{") : answer.rfind("}") + 1]
+
+
 class Backend:
-    """API client limited to one workspace."""
+    """API client limited to one workspace. Made-up callers book in a sandbox instead."""
 
     def __init__(self, base_url: str, token: str) -> None:
         self._client = httpx.AsyncClient(
             base_url=base_url, headers={"Authorization": f"Bearer {token}"}, timeout=10.0
         )
         self.workspace_id: int | None = None
+        self.sandbox_id: int | None = None
 
     async def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
-        return await self._client.request(
-            method, f"/workspaces/{self.workspace_id}{path}", **kwargs
-        )
+        books = path.startswith(("/rooms", "/reservations"))
+        workspace_id = self.sandbox_id if books and self.sandbox_id else self.workspace_id
+        return await self._client.request(method, f"/workspaces/{workspace_id}{path}", **kwargs)
 
     async def get(self, path: str, **kwargs: Any) -> Any:
         response = await self.request("GET", path, **kwargs)
@@ -57,13 +63,15 @@ class CallRecord:
             "caller_identity": caller,
             "started_at": datetime.now(timezone.utc).isoformat(),
         }
-        self._room = room
+        self.room = room
         self._start = time.monotonic()
         self._turns: list[dict[str, Any]] = []
         self._tools: list[dict[str, Any]] = []
         self._pending: set[asyncio.Task[None]] = set()
         self.escalation_reason: str | None = None
         self.person_joined = False
+        self.booking: dict[str, Any] | None = None
+        self.known_name: str | None = None
 
     def now_ms(self) -> int:
         return int((time.monotonic() - self._start) * 1000)
@@ -91,7 +99,7 @@ class CallRecord:
                 "tool_calls": self._tools,
             },
         )
-        log.info("Saved call %s: HTTP %s", self._room, response.status_code)
+        log.info("Saved call %s: HTTP %s", self.room, response.status_code)
 
     def turn(self, role: str, text: str) -> None:
         turn = {"role": role, "text": text, "ts_ms": self.now_ms()}
@@ -102,6 +110,36 @@ class CallRecord:
         """True if this side of the call already said at least one of the words."""
         said = {word for t in self._turns if t["role"] == role for word in _words(t["text"])}
         return not said.isdisjoint(_words(words))
+
+    def knows_guest(self, name: str) -> bool:
+        """True if the guest said this name, or it is the name kept from an earlier call."""
+        return self.was_said("user", name) or name.casefold() == (self.known_name or "").casefold()
+
+    def transcript(self) -> str:
+        speakers = {"user": "Caller", "agent": "Receptionist"}
+        return "\n".join(f"{speakers[t['role']]}: {t['text']}" for t in self._turns)
+
+    def actions(self) -> str:
+        """What really happened, for a model that reads the transcript."""
+        done = [
+            f"{t['tool_name']}: {t['result_json']}"
+            for t in self._tools
+            if t["status"] == "success" and t["result_json"].keys() & {"check_in", "team_called"}
+        ]
+        return "\n".join(done) or "none"
+
+    def agent_answered(self) -> bool:
+        return bool(self._turns) and self._turns[-1]["role"] == "agent"
+
+    def last_said(self, role: str) -> str:
+        return next((t["text"] for t in reversed(self._turns) if t["role"] == role), "")
+
+    def guest_answered(self, *patterns: str) -> bool:
+        """True if the agent just asked a question that has all of this in it and got a reply."""
+        if not self._turns or self._turns[-1]["role"] != "user":
+            return False
+        asked = self.last_said("agent")
+        return "?" in asked and all(re.search(p, asked, re.IGNORECASE) for p in patterns)
 
     def escalate(self, reason: str) -> None:
         self.escalation_reason = reason
@@ -139,7 +177,7 @@ class CallRecord:
             await self._backend.request(
                 "POST",
                 "/calls/stream",
-                json={"livekit_room_id": self._room, "kind": kind, **fields},
+                json={"livekit_room_id": self.room, "kind": kind, **fields},
             )
         except httpx.HTTPError as error:
             log.warning("Live event was not delivered: %s", type(error).__name__)

@@ -4,11 +4,17 @@ import type {
   AgentUpdate,
   CallDetail,
   CallSummary,
+  Caller,
   CurrentUserContext,
+  QualityRun,
   Reservation,
   KnowledgeDoc,
   KnowledgeSearchResponse,
+  RoomBoard,
   RoomToken,
+  RoomType,
+  RoomTypeInput,
+  Scenario,
   LoginResponse,
   PhoneNumber,
   PhoneNumberCreate,
@@ -159,6 +165,19 @@ export const api = {
       method: "POST",
     }),
 
+  listCallers: (workspaceId: number) =>
+    request<Caller[]>(`/workspaces/${workspaceId}/callers`),
+  forgetCaller: (workspaceId: number, callerId: number) =>
+    request<void>(`/workspaces/${workspaceId}/callers/${callerId}`, { method: "DELETE" }),
+
+  getQuality: (workspaceId: number) =>
+    request<{ scenarios: Scenario[] }>(`/workspaces/${workspaceId}/quality`),
+  startQualityRun: (workspaceId: number, scenario: string) =>
+    request<QualityRun>(`/workspaces/${workspaceId}/quality`, {
+      method: "POST",
+      body: JSON.stringify({ scenario }),
+    }),
+
   listTools: (workspaceId: number) =>
     request<Tool[]>(`/workspaces/${workspaceId}/tools`),
   createTool: (workspaceId: number, payload: ToolCreate) =>
@@ -218,6 +237,14 @@ export const api = {
       `/workspaces/${workspaceId}/reservations/${reservationId}`,
       { method: "PATCH", body: JSON.stringify(payload) }
     ),
+
+  getRoomBoard: (workspaceId: number) =>
+    request<RoomBoard>(`/workspaces/${workspaceId}/rooms/board`),
+  saveRooms: (workspaceId: number, rooms: RoomTypeInput[]) =>
+    request<RoomType[]>(`/workspaces/${workspaceId}/rooms`, {
+      method: "PUT",
+      body: JSON.stringify(rooms),
+    }),
 
   startCall: (params: { workspace_id: number; agent_id?: number }) =>
     request<RoomToken>("/livekit/token", {

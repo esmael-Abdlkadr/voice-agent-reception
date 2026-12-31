@@ -48,6 +48,44 @@ export type Reservation = {
   created_at: string;
 };
 
+export type QualityCheck = {
+  name: string;
+  passed: boolean;
+  by: "code" | "judge";
+  reason: string | null;
+};
+
+export type QualityRun = {
+  id: number;
+  scenario: string;
+  status: "running" | "done" | "failed";
+  checks: QualityCheck[];
+  call_id: number | null;
+  created_at: string;
+};
+
+export type Scenario = {
+  key: string;
+  title: string;
+  about: string;
+  last_run: QualityRun | null;
+};
+
+export type RoomTypeInput = {
+  id?: number;
+  name: string;
+  total: number;
+  max_guests: number;
+  nightly_rate: number;
+};
+
+export type RoomType = RoomTypeInput & { id: number };
+
+export type RoomBoard = {
+  days: string[];
+  rooms: (RoomType & { free: number[] })[];
+};
+
 export type WorkspaceSummary = {
   id: number;
   slug: string;
@@ -113,6 +151,18 @@ export type CallSummary = {
   outcome: string | null;
   escalation_reason: string | null;
   duration_ms: number | null;
+  caller_name: string | null;
+  summary: string | null;
+};
+
+export type Caller = {
+  id: number;
+  name: string | null;
+  phone: string | null;
+  notes: string[];
+  last_summary: string;
+  call_count: number;
+  last_call_at: string;
 };
 
 export type CallTurn = {

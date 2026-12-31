@@ -20,6 +20,7 @@ import { useAuth } from "@/components/auth-provider";
 import { JoinCallPanel } from "@/components/join-call-panel";
 import { api } from "@/lib/api";
 import { useCallStream, type StreamedTool, type StreamedTurn } from "@/lib/use-call-stream";
+import { callerLabel, formatRelative, isMadeUpCaller } from "@/lib/format";
 import type {
   CallDetail,
   CallStatus,
@@ -238,7 +239,7 @@ function CallsView() {
                       <div className="flex min-w-0 items-center gap-2">
                         <StatusDot status={c.status} />
                         <span className="truncate text-sm text-ink-100">
-                          {c.caller_identity}
+                          {callerLabel(c)}
                         </span>
                       </div>
                       <span className="shrink-0 text-[11px] tabular-nums text-ink-500">
@@ -246,9 +247,8 @@ function CallsView() {
                       </span>
                     </div>
                     <div className="flex items-center gap-2 text-[11px] text-ink-500">
-                      <span className="truncate font-mono">{c.livekit_room_id}</span>
-                      <span>·</span>
-                      <span className="tabular-nums">{formatDuration(c.duration_ms)}</span>
+                      <span className="shrink-0 tabular-nums">{formatDuration(c.duration_ms)}</span>
+                      {c.summary && <span className="truncate">{c.summary}</span>}
                     </div>
                   </button>
                 </li>
@@ -329,14 +329,18 @@ function CallDetailPanel({
             </span>
           )}
           <h2 className="text-xl font-semibold tracking-tight text-ink-100">
-            {call.caller_identity}
+            {callerLabel(call)}
           </h2>
           <span className="text-xs text-ink-500">
             · {formatRelative(call.started_at)}
           </span>
         </header>
 
-        {isLive && <JoinCallPanel call={call} />}
+        {isLive && !isMadeUpCaller(call) && <JoinCallPanel call={call} />}
+
+        {call.summary && (
+          <p className="max-w-prose text-base leading-7 text-ink-200">{call.summary}</p>
+        )}
 
         {(call.tool_calls.length > 0 || (isLive && liveTools.length > 0)) && (
           <section>
@@ -618,17 +622,6 @@ function formatTs(ms: number): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
-}
-
-function formatRelative(iso: string): string {
-  const date = new Date(iso);
-  const diff = Date.now() - date.getTime();
-  const minutes = Math.round(diff / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return date.toLocaleDateString();
 }
 
 function previewObject(obj: Record<string, unknown>): string {
