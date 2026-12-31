@@ -7,7 +7,6 @@ Safe to run again.
 from __future__ import annotations
 
 import sys
-from datetime import date, timedelta
 from pathlib import Path
 
 from sqlalchemy import select
@@ -15,9 +14,10 @@ from sqlalchemy.orm import Session
 
 from app.config import LLM_MODELS, settings
 from app.db import SessionFactory
-from app.models import Agent, KnowledgeDoc, Reservation, User, Workspace
+from app.models import Agent, KnowledgeDoc, User, Workspace
 from app.services import auth_service, knowledge_service
 from app.services.demo import TEMPLATE_SLUG
+from app.services.vector_store import store
 
 GUIDE = Path(__file__).parent / "demo_data" / "grand-plaza-hotel-guide.md"
 
@@ -25,7 +25,7 @@ PERSONA = """You are Maya, the receptionist of The Grand Plaza Hotel, on a phone
 
 Speak in one or two short, friendly sentences. Say prices and times the way people say them aloud. Never use lists, symbols or formatting.
 
-For any question about the hotel, call search_knowledge_base first and answer only from what it returns. If the answer is not there, say you do not have that information and offer a person from the team. Never guess a price, a rule or a free room.
+For any question about the hotel, call search_knowledge_base first and answer only from what it returns. If the answer is not there, say you do not have that information and offer a person from the team. Never guess a price or a rule. For free rooms and bookings, use the booking tools.
 
 Call escalate_to_human when the guest asks for a person, is upset, or needs something you cannot do."""
 
@@ -50,51 +50,43 @@ def seed_admin(session: Session) -> User:
 
 
 def seed_demo(session: Session, admin: User) -> None:
-    if session.scalars(select(Workspace).where(Workspace.slug == TEMPLATE_SLUG)).first():
-        return
-    workspace = Workspace(
-        name="The Grand Plaza Hotel", slug=TEMPLATE_SLUG, created_by_user_id=admin.id
-    )
-    session.add(workspace)
-    session.flush()
-    session.add(
-        Agent(
-            workspace_id=workspace.id,
-            name="Maya, front desk",
-            persona_prompt=PERSONA,
-            greeting=GREETING,
-            llm_model=LLM_MODELS[0],
+    """Create the hotel that guests copy, or bring its agent and its guide up to date."""
+    workspace = session.scalars(select(Workspace).where(Workspace.slug == TEMPLATE_SLUG)).first()
+    if workspace is None:
+        workspace = Workspace(
+            name="The Grand Plaza Hotel", slug=TEMPLATE_SLUG, created_by_user_id=admin.id
         )
-    )
-    today = date.today()
-    session.add_all(
-        Reservation(
-            workspace_id=workspace.id,
-            guest_name=name,
-            check_in=today + timedelta(days=start),
-            check_out=today + timedelta(days=start + nights),
-            room_type=room,
-            num_guests=guests,
-            notes="Sample booking",
-            status=status,
-        )
-        for name, start, nights, room, guests, status in (
-            ("Anna Miller", 12, 3, "Deluxe King", 2, "confirmed"),
-            ("David Brown", 20, 2, "Twin Double", 4, "requested"),
-        )
+        session.add(workspace)
+        session.flush()
+
+    agent = session.scalars(select(Agent).where(Agent.workspace_id == workspace.id)).first()
+    if agent is None:
+        agent = Agent(workspace_id=workspace.id, name="Maya, front desk", llm_model=LLM_MODELS[0])
+        session.add(agent)
+    agent.persona_prompt = PERSONA
+    agent.greeting = GREETING
+
+    old_guides = list(
+        session.scalars(select(KnowledgeDoc).where(KnowledgeDoc.workspace_id == workspace.id))
     )
     content = GUIDE.read_bytes()
-    doc = KnowledgeDoc(
+    guide = KnowledgeDoc(
         workspace_id=workspace.id,
         filename=GUIDE.name,
         content_type="text/markdown",
         size_bytes=len(content),
     )
-    session.add(doc)
+    session.add(guide)
     session.commit()
-    knowledge_service.ingest(session, doc, content)
-    if doc.status != "ready":
+    knowledge_service.ingest(session, guide, content)
+    if guide.status != "ready":
+        session.delete(guide)
+        session.commit()
         raise SystemExit("The hotel guide could not be indexed; check GEMINI_API_KEY")
+    for old in old_guides:
+        store.delete(old)
+        session.delete(old)
+    session.commit()
 
 
 def main() -> None:

@@ -12,7 +12,7 @@ import logging
 import os
 from contextlib import aclosing
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -53,12 +53,26 @@ DEFAULT_PERSONA = (
 )
 DEFAULT_GREETING = "Thank you for calling. How can I help you today?"
 
-BOOKING_RULES = """Today is {today}.
-To take a new booking, ask for one thing at a time: the check-in date and number of nights, the \
-room type and number of guests, then the name. Ask, then wait for the guest to answer. Never \
-answer for the guest or use a name they did not say. Repeat it all in one short question. After \
-the guest says yes, save it.
-To check a booking, ask for the name and look it up."""
+BOOKING_RULES = """Today is {today}. The next days are {next_days}.
+To book a room, ask for one thing at a time. First the check-in date, the number of nights and \
+the number of guests, then use check_rooms and offer one or two free rooms with the price. If the \
+room the guest asked for is full, say so first and offer its other dates or another room. Then ask \
+for the full name. Ask, then wait for the guest to answer. Never answer for the guest or use a \
+name they did not say. Repeat it all in one short question. After the guest says yes, use \
+book_room.
+To check, change or cancel a booking, ask for the full name and the check-in date, then use \
+find_booking. Before you offer new dates, use check_rooms with them. Say the new details, or that \
+you will cancel, as a question. After the guest says yes, use change_booking or cancel_booking.
+Say a weekday only if a tool or the list above gave it. Never say something is booked, changed or \
+cancelled before the tool says so."""
+
+
+def booking_rules(today: date) -> str:
+    days = (today + timedelta(days=n) for n in range(1, 8))
+    return BOOKING_RULES.format(
+        today=today.strftime("%A, %B %-d, %Y"),
+        next_days=", ".join(day.strftime("%A %B %-d") for day in days),
+    )
 
 
 class Receptionist(Agent):
@@ -190,10 +204,9 @@ async def answer(ctx: JobContext) -> None:
     timer = asyncio.create_task(_end_after(ctx, session, record, call.max_seconds))
     ctx.add_shutdown_callback(finish)
 
-    today = datetime.now(timezone.utc).strftime("%A, %B %d, %Y")
     receptionist = Receptionist(
         instructions=f"{config['persona_prompt'] or DEFAULT_PERSONA}\n\n"
-        + BOOKING_RULES.format(today=today),
+        + booking_rules(datetime.now(timezone.utc).date()),
         tools=build_tools(backend, record, webhooks, call.phone),
     )
     await session.start(

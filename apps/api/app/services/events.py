@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import SessionFactory
-from app.models import Call, LiveEvent
+from app.models import Call, LiveEvent, Reservation
 from app.schemas import CallSummary
 
 
@@ -32,6 +32,20 @@ def publish(session: Session, call: Call, kind: str, data: dict[str, Any]) -> No
 
 def publish_call(session: Session, call: Call) -> None:
     publish(session, call, "call", CallSummary.model_validate(call).model_dump(mode="json"))
+
+
+def publish_reservation(session: Session, reservation: Reservation, data: dict[str, Any]) -> None:
+    session.add(
+        LiveEvent(
+            workspace_id=reservation.workspace_id,
+            owner_user_id=reservation.owner_user_id,
+            payload={
+                "type": "reservation",
+                "workspace_id": reservation.workspace_id,
+                "data": data,
+            },
+        )
+    )
 
 
 def latest_id() -> int:

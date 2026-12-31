@@ -8,7 +8,10 @@ import type {
   Reservation,
   KnowledgeDoc,
   KnowledgeSearchResponse,
+  RoomBoard,
   RoomToken,
+  RoomType,
+  RoomTypeInput,
   LoginResponse,
   PhoneNumber,
   PhoneNumberCreate,
@@ -218,6 +221,14 @@ export const api = {
       `/workspaces/${workspaceId}/reservations/${reservationId}`,
       { method: "PATCH", body: JSON.stringify(payload) }
     ),
+
+  getRoomBoard: (workspaceId: number) =>
+    request<RoomBoard>(`/workspaces/${workspaceId}/rooms/board`),
+  saveRooms: (workspaceId: number, rooms: RoomTypeInput[]) =>
+    request<RoomType[]>(`/workspaces/${workspaceId}/rooms`, {
+      method: "PUT",
+      body: JSON.stringify(rooms),
+    }),
 
   startCall: (params: { workspace_id: number; agent_id?: number }) =>
     request<RoomToken>("/livekit/token", {

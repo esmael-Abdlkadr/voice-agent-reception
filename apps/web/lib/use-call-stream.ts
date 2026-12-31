@@ -30,6 +30,7 @@ export function useCallStream(
   useEffect(() => setState(EMPTY), [workspaceId, callId, enabled]);
 
   useEventStream(enabled && callId !== null, (event) => {
+    if (event.type === "reservation" || event.type === "call") return;
     if (event.workspace_id !== workspaceId || event.call_id !== callId) return;
     if (event.type === "call_turn") {
       const turn = event.data;

@@ -48,6 +48,21 @@ export type Reservation = {
   created_at: string;
 };
 
+export type RoomTypeInput = {
+  id?: number;
+  name: string;
+  total: number;
+  max_guests: number;
+  nightly_rate: number;
+};
+
+export type RoomType = RoomTypeInput & { id: number };
+
+export type RoomBoard = {
+  days: string[];
+  rooms: (RoomType & { free: number[] })[];
+};
+
 export type WorkspaceSummary = {
   id: number;
   slug: string;

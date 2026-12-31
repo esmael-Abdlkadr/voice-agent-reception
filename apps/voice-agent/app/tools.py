@@ -1,12 +1,62 @@
 """What the receptionist can do during a call."""
 from __future__ import annotations
 
+from datetime import date, timedelta
 from typing import Any
 
 import httpx
 from livekit.agents import FunctionTool, function_tool
 
 from app.backend import Backend, CallRecord
+
+NOT_FOUND_YET = ("First find the booking with find_booking.", {"error": "no_booking"})
+
+
+def _dates(check_in: str, nights: int) -> dict[str, str]:
+    try:
+        check_out = (date.fromisoformat(check_in) + timedelta(days=nights)).isoformat()
+    except (ValueError, OverflowError):
+        check_out = check_in
+    return {"check_in": check_in, "check_out": check_out}
+
+
+def _day(value: str) -> str:
+    return date.fromisoformat(value).strftime("%A, %B %-d")
+
+
+def _refused(response: httpx.Response) -> tuple[str, dict] | None:
+    """The API explains full rooms and wrong details in plain words the model can use."""
+    if response.status_code not in (409, 422):
+        response.raise_for_status()
+        return None
+    detail = response.json()["detail"]
+    if response.status_code == 409:
+        return f"{detail}. Nothing was saved. Use check_rooms to offer something else.", {
+            "error": "full"
+        }
+    reason = detail if isinstance(detail, str) else "Those details are not valid"
+    return f"{reason}. Check it with the guest.", {"error": "invalid_details"}
+
+
+def _describe(offer: dict[str, Any], nights: int) -> str:
+    if offer["free"]:
+        price = f"{offer['nightly_rate']} dollars a night, {offer['total_price']} in total before tax"
+        return f"{offer['room_type']}: {offer['free']} free, {price}, sleeps {offer['max_guests']}"
+    others = " or ".join(_day(option["check_in"]) for option in offer["other_dates"])
+    instead = f"The same {nights} nights are free from {others}" if others else "No free dates near"
+    return f"{offer['room_type']}: full. {instead}"
+
+
+def _booking(booking: dict[str, Any]) -> str:
+    return (
+        f"{booking['room_type'] or 'a room'} for {booking['guest_name']}, "
+        f"{_day(booking['check_in'])} to {_day(booking['check_out'])}, "
+        f"{booking['num_guests']} guests"
+    )
+
+
+def _brief(booking: dict[str, Any]) -> dict[str, Any]:
+    return {key: booking[key] for key in ("id", "check_in", "check_out", "room_type", "status")}
 
 
 def build_tools(
@@ -54,74 +104,196 @@ def build_tools(
         return await record.tool("escalate_to_human", {"reason": reason}, escalate)
 
     @function_tool
-    async def create_reservation(
-        guest_name: str, check_in: str, check_out: str, room_type: str, num_guests: int
+    async def check_rooms(check_in: str, nights: int, num_guests: int) -> str:
+        """See which rooms are free and what they cost. Use it as soon as you know the dates and
+        the number of guests, and again when any of them changes.
+
+        Args:
+            check_in: First night, as YYYY-MM-DD.
+            nights: How many nights.
+            num_guests: How many people will stay.
+        """
+        args = {"check_in": check_in, "nights": nights, "num_guests": num_guests}
+
+        async def check() -> tuple[str, dict]:
+            response = await backend.request(
+                "GET",
+                "/rooms/availability",
+                params={**_dates(check_in, nights), "guests": num_guests},
+            )
+            if problem := _refused(response):
+                return problem
+            offers = response.json()
+            if not offers:
+                return "No room is big enough for that many guests.", {"free": []}
+            stay = _dates(check_in, nights)
+            lines = [f"{_day(stay['check_in'])} to {_day(stay['check_out'])}:"]
+            lines += [_describe(offer, nights) for offer in offers]
+            return "\n".join(lines), {
+                "free": [offer["room_type"] for offer in offers if offer["free"]]
+            }
+
+        return await record.tool("check_rooms", args, check)
+
+    @function_tool
+    async def book_room(
+        guest_name: str, check_in: str, nights: int, room_type: str, num_guests: int
     ) -> str:
-        """Save a room request. Use it only after you repeated all the details and the guest
-        said yes.
+        """Book a free room. Use it only after you repeated all the details and the guest said
+        yes.
 
         Args:
             guest_name: Full name for the booking.
             check_in: First night, as YYYY-MM-DD.
-            check_out: Day of leaving, as YYYY-MM-DD.
-            room_type: The room the guest chose.
+            nights: How many nights.
+            room_type: The room the guest chose, named exactly as in check_rooms.
             num_guests: How many people will stay.
         """
-        details = {
+        args = {
             "guest_name": guest_name,
             "check_in": check_in,
-            "check_out": check_out,
+            "nights": nights,
             "room_type": room_type,
             "num_guests": num_guests,
         }
 
-        async def create() -> tuple[str, dict]:
+        async def book() -> tuple[str, dict]:
             if not record.was_said("user", guest_name):
                 return "The guest has not given a name yet. Ask for it.", {"error": "no_name"}
             if not record.was_said("agent", guest_name):
                 return (
-                    "Not saved yet. First repeat the name, dates, room and number of guests, "
+                    "Not booked yet. First repeat the name, dates, room and number of guests, "
                     "and wait for the guest to say yes.",
                     {"error": "not_confirmed"},
                 )
             response = await backend.request(
-                "POST", "/reservations", json={**details, "guest_phone": caller_phone}
+                "POST",
+                "/reservations",
+                json={
+                    **_dates(check_in, nights),
+                    "guest_name": guest_name,
+                    "guest_phone": caller_phone,
+                    "room_type": room_type,
+                    "num_guests": num_guests,
+                },
             )
-            if response.status_code == 422:
-                return "Those details are not valid. Check the dates with the guest.", {
-                    "error": "invalid_details"
-                }
-            response.raise_for_status()
-            return "Saved. The front desk will confirm it.", {"reservation_id": response.json()["id"]}
+            if problem := _refused(response):
+                return problem
+            booked = response.json()
+            if booked["status"] == "requested":
+                return "The request is saved. The team will confirm it.", _brief(booked)
+            return f"Booked and confirmed: {_booking(booked)}.", _brief(booked)
 
-        return await record.tool("create_reservation", details, create)
+        return await record.tool("book_room", args, book)
 
     @function_tool
-    async def look_up_reservation(guest_name: str) -> str:
-        """Find a guest's bookings by name.
+    async def find_booking(guest_name: str, check_in: str) -> str:
+        """Find a booking the guest already has. It needs both the full name and the check-in
+        date, so ask for the one that is missing.
 
         Args:
-            guest_name: The name the booking is under.
+            guest_name: Full name on the booking.
+            check_in: Check-in date of the booking, as YYYY-MM-DD.
         """
+        args = {"guest_name": guest_name, "check_in": check_in}
 
-        async def look_up() -> tuple[str, dict]:
-            bookings = await backend.get("/reservations/lookup", params={"name": guest_name})
-            if not bookings:
-                return "No booking was found under that name.", {"match_count": 0}
-            lines = [
-                f"{b['room_type'] or 'Room'} from {b['check_in']} to {b['check_out']} for "
-                f"{b['num_guests']} guests, status {b['status']}"
-                for b in bookings[:3]
-            ]
-            return "\n".join(lines), {"match_count": len(bookings)}
+        async def find() -> tuple[str, dict]:
+            record.booking = None
+            if not record.was_said("user", guest_name):
+                return "The guest has not given that name. Ask for the full name.", {
+                    "error": "no_name"
+                }
+            response = await backend.request("POST", "/reservations/find", json=args)
+            if problem := _refused(response):
+                return problem
+            if (found := response.json()) is None:
+                return (
+                    "No booking matches that full name and check-in date. Ask the guest to check "
+                    "both. Do not say if only one of them is right.",
+                    {"found": False},
+                )
+            record.booking = found
+            return f"Found: {_booking(found)}, {found['status']}.", _brief(found)
 
-        return await record.tool("look_up_reservation", {"guest_name": guest_name}, look_up)
+        return await record.tool("find_booking", args, find)
+
+    @function_tool
+    async def change_booking(check_in: str, nights: int, room_type: str, num_guests: int) -> str:
+        """Change the booking you found with find_booking. Give all the details, the new ones and
+        the ones that stay the same. Use it only after the guest agreed to the change.
+
+        Args:
+            check_in: First night, as YYYY-MM-DD.
+            nights: How many nights.
+            room_type: The room, named exactly as in check_rooms.
+            num_guests: How many people will stay.
+        """
+        args = {
+            "check_in": check_in,
+            "nights": nights,
+            "room_type": room_type,
+            "num_guests": num_guests,
+        }
+
+        async def change() -> tuple[str, dict]:
+            if record.booking is None:
+                return NOT_FOUND_YET
+            if not record.guest_answered():
+                return (
+                    "Not changed yet. Tell the guest the new details in one question and wait "
+                    "for a yes.",
+                    {"error": "not_confirmed"},
+                )
+            response = await backend.request(
+                "PATCH",
+                f"/reservations/{record.booking['id']}/stay",
+                json={
+                    **_dates(check_in, nights),
+                    "room_type": room_type,
+                    "num_guests": num_guests,
+                },
+            )
+            if problem := _refused(response):
+                return problem
+            record.booking = response.json()
+            return f"Changed. The booking is now {_booking(record.booking)}.", _brief(
+                record.booking
+            )
+
+        return await record.tool("change_booking", args, change)
+
+    @function_tool
+    async def cancel_booking() -> str:
+        """Cancel the booking you found with find_booking. First look up the cancellation rules
+        in the documents, tell the guest if there is a charge, and ask if you should cancel it.
+        Use this only after the guest said yes."""
+
+        async def cancel() -> tuple[str, dict]:
+            if record.booking is None:
+                return NOT_FOUND_YET
+            if not record.guest_answered("cancel"):
+                return (
+                    "Not cancelled yet. Ask the guest if you should cancel it, and wait for a yes.",
+                    {"error": "not_confirmed"},
+                )
+            response = await backend.request(
+                "POST", f"/reservations/{record.booking['id']}/cancel"
+            )
+            if problem := _refused(response):
+                return problem
+            cancelled, record.booking = response.json(), None
+            return "The booking is cancelled.", _brief(cancelled)
+
+        return await record.tool("cancel_booking", {}, cancel)
 
     return [
         search_knowledge_base,
         escalate_to_human,
-        create_reservation,
-        look_up_reservation,
+        check_rooms,
+        book_room,
+        find_booking,
+        change_booking,
+        cancel_booking,
         *(_webhook_tool(webhook, record) for webhook in webhooks),
     ]
 

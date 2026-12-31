@@ -403,6 +403,18 @@ class ReservationCreate(BaseModel):
     call_id: Optional[int] = None
 
 
+class ReservationFind(BaseModel):
+    guest_name: str = Field(min_length=1, max_length=255)
+    check_in: date
+
+
+class ReservationStay(BaseModel):
+    check_in: date
+    check_out: date
+    room_type: str = Field(min_length=1, max_length=128)
+    num_guests: int = Field(ge=1, le=20)
+
+
 class ReservationUpdate(BaseModel):
     status: Optional[Literal["requested", "confirmed", "cancelled"]] = None
 
@@ -423,3 +435,43 @@ class ReservationPublic(BaseModel):
     call_id: Optional[int]
     created_at: datetime
 
+
+class RoomTypeInput(BaseModel):
+    id: Optional[int] = None
+    name: str = Field(min_length=1, max_length=128)
+    total: int = Field(ge=0, le=1000)
+    max_guests: int = Field(ge=1, le=20)
+    nightly_rate: int = Field(ge=0, le=100_000)
+
+
+class RoomTypePublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    total: int
+    max_guests: int
+    nightly_rate: int
+
+
+class BoardRow(RoomTypePublic):
+    free: list[int]
+
+
+class RoomBoard(BaseModel):
+    days: list[date]
+    rooms: list[BoardRow]
+
+
+class StayDates(BaseModel):
+    check_in: date
+    check_out: date
+
+
+class RoomOffer(BaseModel):
+    room_type: str
+    free: int
+    max_guests: int
+    nightly_rate: int
+    total_price: int
+    other_dates: list[StayDates]

@@ -266,16 +266,29 @@ class CallToolCall(Base):
 
     call: Mapped[Call] = relationship(back_populates="tool_calls")
 
-class Reservation(Base):
-    """A lightweight hotel reservation REQUEST taken by the voice agent.
+class RoomType(Base):
+    __tablename__ = "room_types"
 
-    No live inventory: the agent records the guest's request (dates, room
-    type, party size) and staff confirm it. check_in/check_out are calendar
-    dates (a stay spans the nights between them).
-    """
+    id: Mapped[int] = mapped_column(primary_key=True)
+    workspace_id: Mapped[int] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(128))
+    total: Mapped[int] = mapped_column(Integer)
+    max_guests: Mapped[int] = mapped_column(Integer)
+    nightly_rate: Mapped[int] = mapped_column(Integer)
+
+
+class Reservation(Base):
+    """A stay in one room. check_in and check_out are calendar dates, and the
+    room is held for the nights between them. Without a room_type_id it is
+    only a request."""
 
     __tablename__ = "reservations"
-    __table_args__ = (Index("ix_reservations_ws_checkin", "workspace_id", "check_in"),)
+    __table_args__ = (
+        Index("ix_reservations_ws_checkin", "workspace_id", "check_in"),
+        Index("ix_reservations_room_type_dates", "room_type_id", "check_in", "check_out"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     workspace_id: Mapped[int] = mapped_column(
@@ -288,6 +301,9 @@ class Reservation(Base):
     guest_phone: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     check_in: Mapped[date] = mapped_column(Date, index=True)
     check_out: Mapped[date] = mapped_column(Date)
+    room_type_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("room_types.id", ondelete="SET NULL"), nullable=True
+    )
     room_type: Mapped[str] = mapped_column(String(128), default="")
     num_guests: Mapped[int] = mapped_column(Integer, default=1)
     notes: Mapped[str] = mapped_column(Text, default="")

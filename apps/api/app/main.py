@@ -16,6 +16,7 @@ from app.routers import (
     livekit,
     phone_numbers,
     reservations,
+    rooms,
     tools,
     users,
     workspaces,
@@ -40,6 +41,7 @@ app.include_router(knowledge.router)
 app.include_router(tools.router)
 app.include_router(phone_numbers.router)
 app.include_router(reservations.router)
+app.include_router(rooms.router)
 app.include_router(calls.router)
 app.include_router(internal.router)
 app.include_router(events.router)

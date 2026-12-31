@@ -8,8 +8,8 @@ import type { RoomToken } from "@/lib/types";
 
 const THINGS_TO_SAY = [
   "How much is parking?",
-  "Can I bring my dog?",
-  "I want to book a room for two nights.",
+  "Which rooms are free on Friday for two nights?",
+  "I want to move my booking.",
   "Can I talk to a person?",
 ];
 

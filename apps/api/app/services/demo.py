@@ -14,17 +14,42 @@ from app.models import (
     KnowledgeDoc,
     LiveEvent,
     Reservation,
+    RoomType,
     UsageCounter,
     User,
     Workspace,
     WorkspaceMember,
 )
-from app.services import auth_service, usage
+from app.services import auth_service, booking, usage
 from app.services.vector_store import store
 
 TEMPLATE_SLUG = "demo-template"
 GUEST_LIFETIME = timedelta(days=2)
 MAX_GUEST_UPLOAD_BYTES = 1024 * 1024
+
+ROOM_TYPES = (
+    ("Standard Queen", 5, 2, 149),
+    ("Deluxe King", 4, 2, 209),
+    ("Twin Double", 3, 4, 229),
+    ("Executive Suite", 2, 3, 379),
+)
+BOOKINGS = (
+    ("Standard Queen", "Omar Haddad", 0, 3, 1),
+    ("Standard Queen", "Julia Weber", 1, 2, 2),
+    ("Standard Queen", "Lucas Martin", 4, 4, 2),
+    ("Standard Queen", "Mei Tanaka", 5, 2, 1),
+    ("Standard Queen", "Sara Lind", 9, 3, 2),
+    ("Deluxe King", "Anna Miller", 5, 3, 2),
+    ("Deluxe King", "Peter Novak", 4, 3, 2),
+    ("Deluxe King", "Grace Okafor", 5, 2, 1),
+    ("Deluxe King", "Daniel Costa", 6, 2, 2),
+    ("Deluxe King", "Emma Clark", 11, 2, 2),
+    ("Twin Double", "David Brown", 2, 4, 4),
+    ("Twin Double", "Laura Rossi", 3, 2, 3),
+    ("Twin Double", "Nora Hansen", 4, 3, 4),
+    ("Executive Suite", "James Carter", 1, 5, 2),
+    ("Executive Suite", "Priya Shah", 3, 4, 3),
+)
 
 
 def limit_sessions(session: Session, request: Request) -> None:
@@ -53,6 +78,25 @@ def _copy(row, skip: tuple[str, ...] = (), **changes):
     columns = [c.name for c in row.__table__.columns if c.name not in ("id", *skip)]
     values = {name: getattr(row, name) for name in columns}
     return type(row)(**{**values, **changes})
+
+
+def _sample_bookings(rooms: dict[str, RoomType], guest: User) -> list[Reservation]:
+    """Bookings that start from today, so the demo always has full and free nights ahead."""
+    today = booking.today()
+    return [
+        Reservation(
+            workspace_id=rooms[room].workspace_id,
+            owner_user_id=guest.id,
+            room_type_id=rooms[room].id,
+            room_type=room,
+            guest_name=name,
+            check_in=today + timedelta(days=start),
+            check_out=today + timedelta(days=start + nights),
+            num_guests=guests,
+            status="confirmed",
+        )
+        for room, name, start, nights, guests in BOOKINGS
+    ]
 
 
 def start_session(session: Session) -> tuple[str, User]:
@@ -94,10 +138,19 @@ def start_session(session: Session) -> tuple[str, User]:
         copied.tool_calls = [_copy(item, skip=("call_id",)) for item in call.tool_calls]
         session.add(copied)
 
-    for row in session.scalars(select(Reservation).where(Reservation.workspace_id == template.id)):
-        session.add(
-            _copy(row, workspace_id=workspace.id, owner_user_id=guest.id, call_id=None)
+    rooms = {
+        name: RoomType(
+            workspace_id=workspace.id,
+            name=name,
+            total=total,
+            max_guests=max_guests,
+            nightly_rate=rate,
         )
+        for name, total, max_guests, rate in ROOM_TYPES
+    }
+    session.add_all(rooms.values())
+    session.flush()
+    session.add_all(_sample_bookings(rooms, guest))
 
     documents = []
     for doc in session.scalars(select(KnowledgeDoc).where(KnowledgeDoc.workspace_id == template.id)):

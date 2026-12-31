@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from typing import Any
 
 from livekit.agents import llm, tts
 from livekit.plugins import cartesia, deepgram, google, openai
@@ -11,6 +12,21 @@ DEFAULT_LLM = "openai/gpt-oss-120b"
 DEFAULT_VOICE = "694f9389-aac1-45b6-b726-9d9369183238"
 BACKUP_VOICE = "aura-2-thalia-en"
 BACKUP_LLMS = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
+FOREIGN_CALL = b"skip_thought_signature_validator"
+
+
+class BackupGemini(google.LLM):
+    """Gemini that can take over in the middle of a call.
+
+    Gemini refuses tool calls without its own signature, so calls made by another model
+    get the marker that Google documents for this case.
+    """
+
+    def chat(self, *, chat_ctx: llm.ChatContext, **kwargs: Any) -> llm.LLMStream:
+        for item in chat_ctx.items:
+            if item.type == "function_call":
+                self._thought_signatures.setdefault(item.call_id, FOREIGN_CALL)
+        return super().chat(chat_ctx=chat_ctx, **kwargs)
 
 
 def speech_to_text() -> deepgram.STT:
@@ -37,5 +53,5 @@ def language_model(name: str) -> llm.LLM:
         )
     ]
     if gemini_key := os.getenv("GEMINI_API_KEY"):
-        models += [google.LLM(model=model, api_key=gemini_key) for model in BACKUP_LLMS]
+        models += [BackupGemini(model=model, api_key=gemini_key) for model in BACKUP_LLMS]
     return llm.FallbackAdapter(models, attempt_timeout=6.0, sticky=True)

@@ -64,6 +64,7 @@ class CallRecord:
         self._pending: set[asyncio.Task[None]] = set()
         self.escalation_reason: str | None = None
         self.person_joined = False
+        self.booking: dict[str, Any] | None = None
 
     def now_ms(self) -> int:
         return int((time.monotonic() - self._start) * 1000)
@@ -102,6 +103,13 @@ class CallRecord:
         """True if this side of the call already said at least one of the words."""
         said = {word for t in self._turns if t["role"] == role for word in _words(t["text"])}
         return not said.isdisjoint(_words(words))
+
+    def guest_answered(self, topic: str = "") -> bool:
+        """True if the agent just asked a question, about the topic if given, and got a reply."""
+        if not self._turns or self._turns[-1]["role"] != "user":
+            return False
+        asked = next((t["text"] for t in reversed(self._turns) if t["role"] == "agent"), "")
+        return "?" in asked and topic in asked.lower()
 
     def escalate(self, reason: str) -> None:
         self.escalation_reason = reason

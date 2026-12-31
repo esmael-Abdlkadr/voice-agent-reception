@@ -4,9 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Mic, Plus } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { useAuth } from "@/components/auth-provider";
+import { RoomBoard } from "@/components/room-board";
 import { TestCallPanel } from "@/components/test-call-panel";
 import { api } from "@/lib/api";
 import type { Agent } from "@/lib/types";
+import { useRoomBoard } from "@/lib/use-room-board";
 
 export default function CallPage() {
   return (
@@ -21,6 +23,7 @@ function CallConsole() {
   const [agents, setAgents] = useState<Agent[] | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { board, changed } = useRoomBoard(currentWorkspaceId);
 
   const reload = useCallback(async () => {
     if (currentWorkspaceId === null) {
@@ -126,6 +129,15 @@ function CallConsole() {
               agentId={selected.id}
               agentName={selected.name}
             />
+          )}
+          {board && board.rooms.length > 0 && (
+            <section className="pt-3">
+              <h2 className="text-sm font-medium text-ink-200">Room board</h2>
+              <p className="mb-3 mt-1 text-sm text-ink-400">
+                Ask for a room, and watch the board change when it is booked.
+              </p>
+              <RoomBoard board={board} changed={changed} />
+            </section>
           )}
         </div>
       )}
