@@ -13,6 +13,7 @@ from app.models import (
     Call,
     KnowledgeDoc,
     LiveEvent,
+    QualityRun,
     Reservation,
     RoomType,
     UsageCounter,
@@ -24,6 +25,7 @@ from app.services import auth_service, booking, usage
 from app.services.vector_store import store
 
 TEMPLATE_SLUG = "demo-template"
+SANDBOX_PREFIX = "sandbox-"
 GUEST_LIFETIME = timedelta(days=2)
 MAX_GUEST_UPLOAD_BYTES = 1024 * 1024
 
@@ -61,6 +63,11 @@ def limit_calls(session: Session, user: User, request: Request) -> None:
         usage.take(session, "call", usage.visitor_key(request), 5, 25, "calls")
 
 
+def limit_quality_runs(session: Session, user: User, request: Request) -> None:
+    if user.is_guest:
+        usage.take(session, "quality", usage.visitor_key(request), 2, 6, "made-up callers")
+
+
 def limit_uploads(session: Session, user: User, size: int) -> None:
     if not user.is_guest:
         return
@@ -80,13 +87,25 @@ def _copy(row, skip: tuple[str, ...] = (), **changes):
     return type(row)(**{**values, **changes})
 
 
-def _sample_bookings(rooms: dict[str, RoomType], guest: User) -> list[Reservation]:
-    """Bookings that start from today, so the demo always has full and free nights ahead."""
+def add_sample_hotel(session: Session, workspace: Workspace, guest: User | None = None) -> None:
+    """Rooms, and bookings that start from today, so there are always full and free nights ahead."""
+    rooms = {
+        name: RoomType(
+            workspace_id=workspace.id,
+            name=name,
+            total=total,
+            max_guests=max_guests,
+            nightly_rate=rate,
+        )
+        for name, total, max_guests, rate in ROOM_TYPES
+    }
+    session.add_all(rooms.values())
+    session.flush()
     today = booking.today()
-    return [
+    session.add_all(
         Reservation(
-            workspace_id=rooms[room].workspace_id,
-            owner_user_id=guest.id,
+            workspace_id=workspace.id,
+            owner_user_id=guest.id if guest else None,
             room_type_id=rooms[room].id,
             room_type=room,
             guest_name=name,
@@ -96,7 +115,7 @@ def _sample_bookings(rooms: dict[str, RoomType], guest: User) -> list[Reservatio
             status="confirmed",
         )
         for room, name, start, nights, guests in BOOKINGS
-    ]
+    )
 
 
 def start_session(session: Session) -> tuple[str, User]:
@@ -124,6 +143,7 @@ def start_session(session: Session) -> tuple[str, User]:
         session.add(agents[agent.id])
     session.flush()
 
+    calls = {}
     for call in session.scalars(
         select(Call).where(Call.workspace_id == template.id, Call.status != "active")
     ):
@@ -137,20 +157,24 @@ def start_session(session: Session) -> tuple[str, User]:
         copied.turns = [_copy(turn, skip=("call_id",)) for turn in call.turns]
         copied.tool_calls = [_copy(item, skip=("call_id",)) for item in call.tool_calls]
         session.add(copied)
-
-    rooms = {
-        name: RoomType(
-            workspace_id=workspace.id,
-            name=name,
-            total=total,
-            max_guests=max_guests,
-            nightly_rate=rate,
-        )
-        for name, total, max_guests, rate in ROOM_TYPES
-    }
-    session.add_all(rooms.values())
+        calls[call.id] = copied
     session.flush()
-    session.add_all(_sample_bookings(rooms, guest))
+
+    for run in session.scalars(
+        select(QualityRun).where(
+            QualityRun.workspace_id == template.id, QualityRun.status == "done"
+        )
+    ):
+        session.add(
+            _copy(
+                run,
+                workspace_id=workspace.id,
+                room=f"sample-{code}-{run.id}",
+                call_id=calls[run.call_id].id if run.call_id in calls else None,
+            )
+        )
+
+    add_sample_hotel(session, workspace, guest)
 
     documents = []
     for doc in session.scalars(select(KnowledgeDoc).where(KnowledgeDoc.workspace_id == template.id)):
@@ -178,6 +202,11 @@ def remove_old_data(session: Session) -> int:
         store.delete(doc)
     session.execute(delete(Workspace).where(Workspace.created_by_user_id.in_(expired)))
     session.execute(delete(User).where(User.id.in_(expired)))
+    session.execute(
+        delete(Workspace).where(
+            Workspace.slug.startswith(SANDBOX_PREFIX), Workspace.created_at < now - timedelta(hours=1)
+        )
+    )
     session.execute(delete(LiveEvent).where(LiveEvent.created_at < now - timedelta(days=1)))
     session.execute(delete(UsageCounter).where(UsageCounter.day < now.date() - timedelta(days=7)))
     session.commit()

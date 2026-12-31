@@ -18,19 +18,25 @@ def _words(text: str) -> set[str]:
     return set(re.findall(r"\w+", text.lower()))
 
 
+def first_json(answer: str) -> str:
+    """The JSON object in a model's answer, without the words or fences around it."""
+    return answer[answer.find("{") : answer.rfind("}") + 1]
+
+
 class Backend:
-    """API client limited to one workspace."""
+    """API client limited to one workspace. Made-up callers book in a sandbox instead."""
 
     def __init__(self, base_url: str, token: str) -> None:
         self._client = httpx.AsyncClient(
             base_url=base_url, headers={"Authorization": f"Bearer {token}"}, timeout=10.0
         )
         self.workspace_id: int | None = None
+        self.sandbox_id: int | None = None
 
     async def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
-        return await self._client.request(
-            method, f"/workspaces/{self.workspace_id}{path}", **kwargs
-        )
+        books = path.startswith(("/rooms", "/reservations"))
+        workspace_id = self.sandbox_id if books and self.sandbox_id else self.workspace_id
+        return await self._client.request(method, f"/workspaces/{workspace_id}{path}", **kwargs)
 
     async def get(self, path: str, **kwargs: Any) -> Any:
         response = await self.request("GET", path, **kwargs)
@@ -114,15 +120,26 @@ class CallRecord:
         return "\n".join(f"{speakers[t['role']]}: {t['text']}" for t in self._turns)
 
     def actions(self) -> str:
-        done = [t for t in self._tools if t["status"] == "success" and "check_in" in t["result_json"]]
-        return "\n".join(f"{t['tool_name']}: {t['result_json']}" for t in done) or "none"
+        """What really happened, for a model that reads the transcript."""
+        done = [
+            f"{t['tool_name']}: {t['result_json']}"
+            for t in self._tools
+            if t["status"] == "success" and t["result_json"].keys() & {"check_in", "team_called"}
+        ]
+        return "\n".join(done) or "none"
 
-    def guest_answered(self, topic: str = "") -> bool:
-        """True if the agent just asked a question, about the topic if given, and got a reply."""
+    def agent_answered(self) -> bool:
+        return bool(self._turns) and self._turns[-1]["role"] == "agent"
+
+    def last_said(self, role: str) -> str:
+        return next((t["text"] for t in reversed(self._turns) if t["role"] == role), "")
+
+    def guest_answered(self, *patterns: str) -> bool:
+        """True if the agent just asked a question that has all of this in it and got a reply."""
         if not self._turns or self._turns[-1]["role"] != "user":
             return False
-        asked = next((t["text"] for t in reversed(self._turns) if t["role"] == "agent"), "")
-        return "?" in asked and topic in asked.lower()
+        asked = self.last_said("agent")
+        return "?" in asked and all(re.search(p, asked, re.IGNORECASE) for p in patterns)
 
     def escalate(self, reason: str) -> None:
         self.escalation_reason = reason

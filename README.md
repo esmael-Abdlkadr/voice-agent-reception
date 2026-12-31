@@ -1,6 +1,6 @@
 # VoiceOps
 
-A voice receptionist that answers from a company's own documents, takes booking requests, and brings a person into the call when the caller asks for one.
+A voice receptionist for hotels. It answers from the hotel's own documents, books real rooms, remembers its guests, and brings a person into the call when the caller asks for one.
 
 **Try it: [voice-agent-reception.vercel.app](https://voice-agent-reception.vercel.app)**
 
@@ -10,11 +10,41 @@ Click "Try it without an account", then "Start call", and talk through your micr
 
 ## What it does
 
+- **Books real rooms.** The agent checks which rooms are free, says the price, and books, moves or cancels a stay. If a room is full, it offers the nearest free dates. The room board changes while the call is still running.
+- **Remembers guests.** A guest who calls again hears "Welcome back, Laura" and does not have to repeat their wishes. The team can read or delete everything that is kept.
 - **Answers from documents.** Upload a PDF, text or Markdown file. The agent searches it before it answers, and says so when the answer is not there.
-- **Takes booking requests.** It repeats the details and waits for a yes. The code refuses to save a booking if the guest never gave a name or the agent never repeated it.
 - **Hands the call to a person.** When the caller asks for a person, an alert appears on the Live page. Someone clicks "Join call", the agent says who is on the line, and then it stays quiet.
-- **Keeps a record.** Every call is saved with its transcript, the tools the agent used, and the reason for a handover.
+- **Checks its own quality.** Six made-up callers talk to the agent in text, and each call gets a score.
+- **Keeps a record.** Every call is saved with a short summary, its transcript, the tools the agent used, and the reason for a handover.
 - **Connects to other systems.** An admin can add webhooks that the agent calls during a conversation.
+
+![The room board after a booking](docs/rooms.png)
+
+![What the agent remembers about a guest](docs/guests.png)
+
+## Rules that live in the code
+
+A language model can forget an instruction, so the important rules do not depend on it.
+
+- Nothing is booked before the agent repeats the full name in a question and the guest answers. A change or a cancellation also needs a question and an answer.
+- Two callers can never take the same last room. The database locks the room type while a booking is saved.
+- To find a booking, a caller needs the full name and the check-in date. If one of them is wrong, the agent does not say which one.
+- Around New Year a model often gives the wrong year. The code moves such a date to the next one.
+- When the first model reaches its limit, another one continues in the middle of the call.
+
+## How the quality check works
+
+A made-up caller gets a role, such as a guest who asks about the booking of someone else, and talks to the same agent with the same rules and tools. It books in a separate practice hotel, so real bookings never change.
+
+Then the call gets two kinds of checks. Code looks at the facts: is the right room booked on the right dates, and only once? A second model judges what code cannot see, such as whether the agent stayed kind. The judge comes from another model family than the agent, so the agent does not grade itself. Only when a free limit is reached can both come from the same family.
+
+The judge is tested too. `apps/voice-agent/evals` has 12 short calls with known right answers, and `python -m evals.judge` shows how many it gets right.
+
+The callers have already found real mistakes. The agent once booked a room without saying no to a caller who wanted it for one dollar, and it moved a booking without asking first. Both are fixed, and the second one is now a rule in the code.
+
+A score comes from one call. A language model does not answer the same way twice, so the next call can get another score.
+
+![Six made-up callers with their latest scores](docs/quality.png)
 
 ![The Live page when a caller asks for a person](docs/live.png)
 
@@ -28,7 +58,7 @@ flowchart LR
   Worker --> STT[Deepgram: speech to text]
   Worker --> LLM[Groq: language model]
   Worker --> TTS[Cartesia: voice]
-  Worker -->|search, bookings, transcript| API[FastAPI]
+  Worker -->|search, rooms, memory, transcript| API[FastAPI]
   Web[Next.js dashboard] <-->|live events| API
   API --> DB[(Postgres and pgvector)]
 ```
@@ -40,11 +70,11 @@ flowchart LR
 | Voice worker | `apps/voice-agent` | LiveKit Agents 1.9 |
 | Database | | Postgres with pgvector, or Qdrant for the document search |
 
-Deepgram also provides a backup voice, and Gemini a backup language model, for when a free limit is reached. Gemini also turns documents into search vectors.
+Deepgram also provides a backup voice, and Gemini a backup language model, for when a free limit is reached. Gemini also turns documents into search vectors and judges the made-up calls.
 
 ## Limits of the public demo
 
-The demo runs on free plans, so each visitor gets 5 calls of up to 3 minutes and 3 uploads a day, and all visitors together get 25 calls a day. Each visitor works in a private copy of the hotel, which is deleted after 2 days. Webhooks and phone numbers are switched off for visitors.
+The demo runs on free plans, so each visitor gets 5 calls of up to 3 minutes and 3 uploads a day, and all visitors together get 25 calls a day. A visitor can start 2 made-up callers a day, and all visitors together 6. Each visitor works in a private copy of the hotel, which is deleted after 2 days. Webhooks and phone numbers are switched off for visitors.
 
 ## Run it on your computer
 
@@ -83,11 +113,17 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Run the tests with `npm test`.
+Open http://localhost:3000. Run the tests with `npm test`. The booking tests need an empty database whose name contains "test", and they are skipped without one:
+
+```bash
+docker compose exec postgres createdb -U voice_agent voice_test
+TEST_DATABASE_URL=postgresql://voice_agent:voice_agent@localhost:5432/voice_test npm run test:api
+```
 
 ## What is not finished
 
 - **Real phone numbers.** The code for phone calls through LiveKit SIP is there, but it was not tested with a real number.
+- **Payments.** A booking does not take a card.
 - **Recordings.** Only the transcript is saved, not the sound.
 - **English only.**
 

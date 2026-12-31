@@ -501,3 +501,45 @@ class CallerPublic(BaseModel):
     last_summary: str
     call_count: int
     last_call_at: datetime
+
+
+class QualityStart(BaseModel):
+    scenario: str = Field(max_length=64)
+
+
+class QualityVerdict(BaseModel):
+    passed: bool
+    reason: str = Field(max_length=500)
+
+
+class QualityFinish(BaseModel):
+    verdict: Optional[QualityVerdict] = None
+
+
+class QualityCheck(BaseModel):
+    name: str
+    passed: bool
+    by: Literal["code", "judge"]
+    reason: Optional[str] = None
+
+
+class QualityRunPublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    scenario: str
+    status: Literal["running", "done", "failed"]
+    checks: list[QualityCheck]
+    call_id: Optional[int]
+    created_at: datetime
+
+
+class ScenarioPublic(BaseModel):
+    key: str
+    title: str
+    about: str
+    last_run: Optional[QualityRunPublic]
+
+
+class QualityPage(BaseModel):
+    scenarios: list[ScenarioPublic]

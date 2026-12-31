@@ -1,6 +1,7 @@
 """What the receptionist can do during a call."""
 from __future__ import annotations
 
+import re
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
@@ -11,6 +12,11 @@ from app.backend import Backend, CallRecord
 
 NOT_FOUND_YET = ("First find the booking with find_booking.", {"error": "no_booking"})
 WRONG_YEAR_DAYS = 90
+ANYTHING = ""
+ORDINALS = (
+    "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth "
+    "fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth thirtieth"
+).split()
 
 
 def next_time(day: str, today: date) -> str:
@@ -36,6 +42,19 @@ def _day(value: str) -> str:
     return date.fromisoformat(value).strftime("%A, %B %-d")
 
 
+def _spoken_day(iso_date: str) -> str:
+    """A pattern for the day of the month as an agent writes it: 14, 14th or fourteenth."""
+    try:
+        day = date.fromisoformat(iso_date).day
+    except ValueError:
+        return ANYTHING
+    if day <= 20 or day == 30:
+        word = ORDINALS[min(day, 21) - 1]
+    else:
+        word = f"{'twenty' if day < 30 else 'thirty'}[- ]{ORDINALS[day % 10 - 1]}"
+    return rf"\b({day}(st|nd|rd|th)?|{word})\b"
+
+
 def _upcoming(day: str) -> str:
     return next_time(day, datetime.now(timezone.utc).date())
 
@@ -59,7 +78,11 @@ def _describe(offer: dict[str, Any], nights: int) -> str:
         price = f"{offer['nightly_rate']} dollars a night, {offer['total_price']} in total before tax"
         return f"{offer['room_type']}: {offer['free']} free, {price}, sleeps {offer['max_guests']}"
     others = " or ".join(_day(option["check_in"]) for option in offer["other_dates"])
-    instead = f"The same {nights} nights are free from {others}" if others else "No free dates near"
+    instead = (
+        f"Offer the same {nights} nights from {others}, when it is free"
+        if others
+        else "It has no free dates near these"
+    )
     return f"{offer['room_type']}: full. {instead}"
 
 
@@ -110,6 +133,12 @@ def build_tools(
         """
 
         async def escalate() -> tuple[str, dict]:
+            if record.escalation_reason:
+                return (
+                    "The team already knows, and nobody has joined yet. Do not call them again. "
+                    "Say so, and help with what you can.",
+                    {"team_called": True},
+                )
             record.escalate(reason)
             return (
                 "The team was asked to join this call, but nobody has joined yet. Tell the caller "
@@ -185,10 +214,10 @@ def build_tools(
         async def book() -> tuple[str, dict]:
             if not record.knows_guest(guest_name):
                 return "The guest has not given a name yet. Ask for it.", {"error": "no_name"}
-            if not record.was_said("agent", guest_name):
+            if not record.guest_answered(*map(re.escape, guest_name.split())):
                 return (
-                    "Not booked yet. First repeat the name, dates, room and number of guests, "
-                    "and wait for the guest to say yes.",
+                    "Not booked yet. First repeat the full name, dates, room, number of guests "
+                    "and price in one question, and wait for the guest to say yes.",
                     {"error": "not_confirmed"},
                 )
             response = await backend.request(
@@ -266,10 +295,10 @@ def build_tools(
         async def change() -> tuple[str, dict]:
             if record.booking is None:
                 return NOT_FOUND_YET
-            if not record.guest_answered():
+            if not record.guest_answered(_spoken_day(check_in)):
                 return (
-                    "Not changed yet. Tell the guest the new details in one question and wait "
-                    "for a yes.",
+                    "Not changed yet. Ask in one question if you should change the booking to the "
+                    "new check-in date, nights and room, and wait for a yes.",
                     {"error": "not_confirmed"},
                 )
             response = await backend.request(

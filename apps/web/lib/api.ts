@@ -6,6 +6,7 @@ import type {
   CallSummary,
   Caller,
   CurrentUserContext,
+  QualityRun,
   Reservation,
   KnowledgeDoc,
   KnowledgeSearchResponse,
@@ -13,6 +14,7 @@ import type {
   RoomToken,
   RoomType,
   RoomTypeInput,
+  Scenario,
   LoginResponse,
   PhoneNumber,
   PhoneNumberCreate,
@@ -167,6 +169,14 @@ export const api = {
     request<Caller[]>(`/workspaces/${workspaceId}/callers`),
   forgetCaller: (workspaceId: number, callerId: number) =>
     request<void>(`/workspaces/${workspaceId}/callers/${callerId}`, { method: "DELETE" }),
+
+  getQuality: (workspaceId: number) =>
+    request<{ scenarios: Scenario[] }>(`/workspaces/${workspaceId}/quality`),
+  startQualityRun: (workspaceId: number, scenario: string) =>
+    request<QualityRun>(`/workspaces/${workspaceId}/quality`, {
+      method: "POST",
+      body: JSON.stringify({ scenario }),
+    }),
 
   listTools: (workspaceId: number) =>
     request<Tool[]>(`/workspaces/${workspaceId}/tools`),

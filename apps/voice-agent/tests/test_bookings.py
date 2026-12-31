@@ -1,12 +1,13 @@
 import asyncio
 import json
+import re
 from datetime import date
 
 import httpx
 import pytest
 
 from app.backend import CallRecord
-from app.tools import build_tools, next_time
+from app.tools import _spoken_day, build_tools, next_time
 
 BOOKING = {
     "id": 7,
@@ -69,6 +70,21 @@ def test_nothing_is_booked_before_the_details_are_repeated():
     async def scenario():
         call = Call()
         call.says(("user", "My name is Anna Miller."))
+        reply = await call.use("book_room", guest_name="Anna Miller", **ROOM)
+        assert reply.startswith("Not booked yet")
+        assert call.backend.sent == []
+
+    run(scenario())
+
+
+def test_a_first_name_in_the_question_is_not_enough():
+    async def scenario():
+        call = Call()
+        call.says(
+            ("user", "My name is Anna Miller."),
+            ("agent", "Shall I book the Deluxe King for you, Anna?"),
+            ("user", "Yes."),
+        )
         reply = await call.use("book_room", guest_name="Anna Miller", **ROOM)
         assert reply.startswith("Not booked yet")
         assert call.backend.sent == []
@@ -143,7 +159,7 @@ def test_free_rooms_come_with_prices_and_full_ones_with_other_dates():
         assert reply.splitlines() == [
             "Tuesday, March 2 to Thursday, March 4:",
             "Standard Queen: 2 free, 149 dollars a night, 298 in total before tax, sleeps 2",
-            "Deluxe King: full. The same 2 nights are free from Thursday, March 4",
+            "Deluxe King: full. Offer the same 2 nights from Thursday, March 4, when it is free",
         ]
 
     run(scenario())
@@ -216,3 +232,50 @@ def test_an_answer_in_two_parts_still_counts():
 )
 def test_a_wrong_year_becomes_the_next_one(heard, meant):
     assert next_time(heard, date(2026, 12, 31)) == meant
+
+
+def test_the_team_is_called_only_once():
+    async def scenario():
+        call = Call()
+        first = await call.use("escalate_to_human", reason="Wants the manager")
+        second = await call.use("escalate_to_human", reason="Still wants the manager")
+        assert first.startswith("The team was asked")
+        assert second.startswith("The team already knows")
+        assert call.record.escalation_reason == "Wants the manager"
+
+    run(scenario())
+
+
+@pytest.mark.parametrize(
+    ("question", "allowed"),
+    [
+        ("Your booking starts on March 2. What new dates would you like?", False),
+        ("Shall I move it to Friday, March 5, for two nights?", True),
+        ("Shall I move it to March 5th?", True),
+        ("Shall I move it to March fifth?", True),
+        ("Shall I move it to March 15?", False),
+        ("Shall I move it to March fifteenth?", False),
+        ("I will move it to March 5.", False),
+    ],
+)
+def test_a_change_needs_a_question_with_the_new_date(question, allowed):
+    async def scenario():
+        moved = {**BOOKING, "check_in": "2027-03-05", "check_out": "2027-03-07"}
+        call = Call(
+            {"/reservations/find": (200, BOOKING), "/reservations/7/stay": (200, moved)}
+        )
+        call.says(("user", "I am Anna Miller, second of March."))
+        await call.use("find_booking", guest_name="Anna Miller", check_in="2027-03-02")
+        call.says(("agent", question), ("user", "Yes, March fifth."))
+        reply = await call.use("change_booking", **{**ROOM, "check_in": "2027-03-05"})
+        assert reply.startswith("Changed" if allowed else "Not changed yet")
+
+    run(scenario())
+
+
+@pytest.mark.parametrize(
+    ("day", "said"),
+    [(1, "first"), (20, "20th"), (21, "twenty-first"), (30, "thirtieth"), (31, "31st")],
+)
+def test_every_day_of_a_month_is_heard(day, said):
+    assert re.search(_spoken_day(f"2027-01-{day:02}"), f"On January {said}?")

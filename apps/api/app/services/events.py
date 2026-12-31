@@ -11,8 +11,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import SessionFactory
-from app.models import Call, LiveEvent, Reservation
-from app.schemas import CallSummary
+from app.models import Call, LiveEvent, QualityRun, Reservation
+from app.schemas import CallSummary, QualityRunPublic
 
 
 def publish(session: Session, call: Call, kind: str, data: dict[str, Any]) -> None:
@@ -43,6 +43,19 @@ def publish_reservation(session: Session, reservation: Reservation, data: dict[s
                 "type": "reservation",
                 "workspace_id": reservation.workspace_id,
                 "data": data,
+            },
+        )
+    )
+
+
+def publish_quality_run(session: Session, run: QualityRun) -> None:
+    session.add(
+        LiveEvent(
+            workspace_id=run.workspace_id,
+            payload={
+                "type": "quality_run",
+                "workspace_id": run.workspace_id,
+                "data": QualityRunPublic.model_validate(run).model_dump(mode="json"),
             },
         )
     )

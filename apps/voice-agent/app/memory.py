@@ -7,9 +7,9 @@ from typing import Any
 
 import httpx
 from livekit.agents import llm
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field
 
-from app.backend import Backend, CallRecord
+from app.backend import Backend, CallRecord, first_json
 
 log = logging.getLogger("voice-agent")
 
@@ -66,8 +66,8 @@ def _clean(text: str) -> str:
 
 def parse(answer: str) -> Memory | None:
     try:
-        memory = Memory.model_validate_json(answer[answer.index("{") : answer.rindex("}") + 1])
-    except (ValueError, ValidationError):
+        memory = Memory.model_validate_json(first_json(answer))
+    except ValueError:
         return None
     notes = [_clean(note)[:200] for note in memory.notes if note.strip()]
     return memory.model_copy(

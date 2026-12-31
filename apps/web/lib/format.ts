@@ -8,3 +8,11 @@ export function formatRelative(iso: string): string {
   if (hours < 24) return `${hours}h ago`;
   return date.toLocaleDateString();
 }
+
+export function callerLabel(call: { caller_name: string | null; caller_identity: string }): string {
+  const isRoomCode = /^(caller-|sip_)/.test(call.caller_identity);
+  return call.caller_name ?? (isRoomCode ? "Unknown caller" : call.caller_identity);
+}
+
+export const isMadeUpCaller = (call: { caller_identity: string }) =>
+  call.caller_identity.startsWith("Made-up caller");

@@ -48,6 +48,29 @@ export type Reservation = {
   created_at: string;
 };
 
+export type QualityCheck = {
+  name: string;
+  passed: boolean;
+  by: "code" | "judge";
+  reason: string | null;
+};
+
+export type QualityRun = {
+  id: number;
+  scenario: string;
+  status: "running" | "done" | "failed";
+  checks: QualityCheck[];
+  call_id: number | null;
+  created_at: string;
+};
+
+export type Scenario = {
+  key: string;
+  title: string;
+  about: string;
+  last_run: QualityRun | null;
+};
+
 export type RoomTypeInput = {
   id?: number;
   name: string;

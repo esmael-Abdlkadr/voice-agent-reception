@@ -20,7 +20,7 @@ import { useAuth } from "@/components/auth-provider";
 import { JoinCallPanel } from "@/components/join-call-panel";
 import { api } from "@/lib/api";
 import { useCallStream, type StreamedTool, type StreamedTurn } from "@/lib/use-call-stream";
-import { formatRelative } from "@/lib/format";
+import { callerLabel, formatRelative, isMadeUpCaller } from "@/lib/format";
 import type {
   CallDetail,
   CallStatus,
@@ -239,7 +239,7 @@ function CallsView() {
                       <div className="flex min-w-0 items-center gap-2">
                         <StatusDot status={c.status} />
                         <span className="truncate text-sm text-ink-100">
-                          {c.caller_name ?? "Unknown caller"}
+                          {callerLabel(c)}
                         </span>
                       </div>
                       <span className="shrink-0 text-[11px] tabular-nums text-ink-500">
@@ -329,14 +329,14 @@ function CallDetailPanel({
             </span>
           )}
           <h2 className="text-xl font-semibold tracking-tight text-ink-100">
-            {call.caller_name ?? "Unknown caller"}
+            {callerLabel(call)}
           </h2>
           <span className="text-xs text-ink-500">
             · {formatRelative(call.started_at)}
           </span>
         </header>
 
-        {isLive && <JoinCallPanel call={call} />}
+        {isLive && !isMadeUpCaller(call) && <JoinCallPanel call={call} />}
 
         {call.summary && (
           <p className="max-w-prose text-base leading-7 text-ink-200">{call.summary}</p>

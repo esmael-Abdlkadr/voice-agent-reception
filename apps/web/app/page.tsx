@@ -6,7 +6,7 @@ import { AppShell } from "@/components/app-shell";
 import { useAuth } from "@/components/auth-provider";
 import { JoinCallPanel } from "@/components/join-call-panel";
 import { useLiveCalls } from "@/lib/use-live-calls";
-import { formatRelative } from "@/lib/format";
+import { callerLabel, formatRelative, isMadeUpCaller } from "@/lib/format";
 import type { CallSummary } from "@/lib/types";
 
 export default function HomePage() {
@@ -21,7 +21,7 @@ function LiveOperationsView() {
   const { currentWorkspaceId, workspaces, openNewWorkspaceModal } = useAuth();
   const calls = useLiveCalls(currentWorkspaceId);
 
-  const active = calls.filter((c) => c.status === "active");
+  const active = calls.filter((c) => c.status === "active" && !isMadeUpCaller(c));
   const today = todayCalls(calls);
   const recent = calls.filter((c) => c.status !== "active").slice(0, 5);
 
@@ -119,10 +119,12 @@ function LiveOperationsView() {
                       <span
                         className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForStatus(c.status)}`}
                       />
-                      <span className="truncate text-ink-200">{c.caller_identity}</span>
-                      <span className="hidden truncate font-mono text-[11px] text-ink-600 sm:inline">
-                        {c.livekit_room_id}
-                      </span>
+                      <span className="truncate text-ink-200">{callerLabel(c)}</span>
+                      {c.summary && (
+                        <span className="hidden truncate text-xs text-ink-500 sm:inline">
+                          {c.summary}
+                        </span>
+                      )}
                     </div>
                     <div className="flex shrink-0 items-center gap-3 text-[11px] tabular-nums text-ink-500">
                       <span>{formatDuration(c.duration_ms)}</span>

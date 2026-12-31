@@ -284,6 +284,24 @@ class Caller(Base):
     last_call_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 
+class QualityRun(Base):
+    __tablename__ = "quality_runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    workspace_id: Mapped[int] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    scenario: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), default="running")
+    checks: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    room: Mapped[str] = mapped_column(String(255), unique=True)
+    sandbox_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    call_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("calls.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
 class RoomType(Base):
     __tablename__ = "room_types"
 
