@@ -3,6 +3,7 @@ import type {
   AgentCreate,
   AgentUpdate,
   CallDetail,
+  ConnectorRequestInfo,
   CallSummary,
   Caller,
   CurrentUserContext,
@@ -87,6 +88,17 @@ export const api = {
     }),
   startDemo: () => request<LoginResponse>("/auth/demo", { method: "POST" }),
   me: () => request<CurrentUserContext>("/auth/me"),
+
+  describeConnection: (connection: string) =>
+    request<ConnectorRequestInfo>("/connector/request", {
+      method: "POST",
+      body: JSON.stringify({ request: connection }),
+    }),
+  allowConnection: (connection: string, workspaceId: number) =>
+    request<{ redirect_url: string }>("/connector/allow", {
+      method: "POST",
+      body: JSON.stringify({ request: connection, workspace_id: workspaceId }),
+    }),
 
   listWorkspaces: () => request<WorkspaceSummary[]>("/workspaces"),
   createWorkspace: (payload: { name: string; slug?: string }) =>

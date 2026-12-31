@@ -16,6 +16,7 @@ Click "Call Maya", then "Start call", and talk through your microphone. The hote
 - **Hands the call to a person.** When the caller asks for a person, an alert appears on the Live page. Someone clicks "Join call", the agent says who is on the line, and then it stays quiet.
 - **Checks its own quality.** Six made-up callers talk to the agent in text, and each call gets a score.
 - **Keeps a record.** Every call is saved with a short summary, its transcript, the tools the agent used, and the reason for a handover.
+- **Works in Claude too.** Add the hotel as a connector, and Claude can find, book, move or cancel a room in the chat.
 - **Connects to other systems.** An admin can add webhooks that the agent calls during a conversation.
 
 ![The room board after a booking](docs/rooms.png)
@@ -31,6 +32,20 @@ A language model can forget an instruction, so the important rules do not depend
 - To find a booking, a caller needs the full name and the check-in date. If one of them is wrong, the agent does not say which one.
 - Around New Year a model often gives the wrong year. The code moves such a date to the next one.
 - When the first model reaches its limit, another one continues in the middle of the call.
+
+## Use the hotel in Claude
+
+The same hotel is also a connector (an MCP server). The address and the steps are on [voice-agent-reception.vercel.app/connect](https://voice-agent-reception.vercel.app/connect).
+
+![The free rooms as a card in the chat](docs/connector.png)
+
+- **Six tools:** find rooms, book, find a booking, change it, cancel it, and ask about the hotel. The booking tools call the same functions as the voice agent.
+- **A card in the chat** shows the rooms and the finished booking. It is one HTML file without outside code (MCP Apps).
+- **Sign-in with OAuth 2.1 and PKCE.** The visitor clicks "Allow" on this site, and the chat app gets a key for one hotel only. The key does not open the dashboard, and a dashboard sign-in does not open the connector.
+- **The price is checked.** A booking needs the exact total that the guest agreed to. If the model sends another number, nothing is booked.
+- **A repeated request books one room.** Chat apps can send the same request twice when the connection is slow.
+
+It was tested with the official MCP client and the official MCP Apps test bridge.
 
 ## How the quality check works
 
@@ -60,6 +75,7 @@ flowchart LR
   Worker --> TTS[Cartesia: voice]
   Worker -->|search, rooms, memory, transcript| API[FastAPI]
   Web[Next.js dashboard] <-->|live events| API
+  Chat[Claude] <-->|MCP| API
   API --> DB[(Postgres and pgvector)]
 ```
 
@@ -74,7 +90,7 @@ Deepgram also provides a backup voice, and Gemini a backup language model, for w
 
 ## Limits of the public demo
 
-The demo runs on free plans, so each visitor gets 5 calls of up to 3 minutes and 3 uploads a day, and all visitors together get 25 calls a day. A visitor can start 2 made-up callers a day, and all visitors together 6. Each visitor works in a private copy of the hotel, which is deleted after 2 days. Webhooks and phone numbers are switched off for visitors.
+The demo runs on free plans, so each visitor gets 5 calls of up to 3 minutes and 3 uploads a day, and all visitors together get 25 calls a day. A visitor can start 2 made-up callers a day, and all visitors together 6. In a chat, a visitor gets 150 requests a day. Each visitor works in a private copy of the hotel, which is deleted after 2 days. Webhooks and phone numbers are switched off for visitors.
 
 ## Run it on your computer
 

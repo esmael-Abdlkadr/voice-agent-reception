@@ -27,7 +27,7 @@ def create_token(
     user: User = Depends(auth_service.current_user),
     session: Session = Depends(get_session),
 ) -> RoomToken:
-    workspace, _role = auth_service._resolve_member_role(session, user, payload.workspace_id)
+    workspace, _role = auth_service.resolve_member_role(session, user, payload.workspace_id)
 
     statement = select(Agent).where(Agent.workspace_id == workspace.id, Agent.is_active.is_(True))
     if payload.agent_id is not None:

@@ -1,15 +1,20 @@
 """FastAPI app entrypoint for the voice-AI ops console."""
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.connector import connector_app
 from app.routers import (
     agents,
     auth,
     callers,
     calls,
+    connector,
     events,
     health,
     internal,
@@ -24,7 +29,14 @@ from app.routers import (
     workspaces,
 )
 
-app = FastAPI(title="VoiceOps API", version="0.3.0")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async with connector_app.router.lifespan_context(connector_app):
+        yield
+
+
+app = FastAPI(title="VoiceOps API", version="0.4.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -50,3 +62,5 @@ app.include_router(callers.router)
 app.include_router(internal.router)
 app.include_router(events.router)
 app.include_router(livekit.router)
+app.include_router(connector.router)
+app.mount("/", connector_app)

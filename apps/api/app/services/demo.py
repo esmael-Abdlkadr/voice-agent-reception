@@ -81,6 +81,11 @@ def limit_searches(session: Session, user: User | None) -> None:
         usage.take(session, "search", str(user.id), 60, 500, "document searches")
 
 
+def limit_connector(session: Session, user: User) -> None:
+    if user.is_guest:
+        usage.take(session, "connector", str(user.id), 150, 2000, "connector requests")
+
+
 def _copy(row, skip: tuple[str, ...] = (), **changes):
     columns = [c.name for c in row.__table__.columns if c.name not in ("id", *skip)]
     values = {name: getattr(row, name) for name in columns}
