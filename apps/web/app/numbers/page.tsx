@@ -199,12 +199,12 @@ function NumbersView() {
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-sm text-ink-100">{num.e164}</span>
                     {!num.is_active && (
-                      <span className="rounded bg-ink-800 px-1.5 py-0.5 text-[13px] capitalize text-ink-500">
+                      <span className="rounded bg-ink-800 px-1.5 py-0.5 text-[0.8125rem] capitalize text-ink-500">
                         inactive
                       </span>
                     )}
                   </div>
-                  <div className="truncate text-[13px] text-ink-500">
+                  <div className="truncate text-[0.8125rem] text-ink-500">
                     {num.label || "—"} · {num.provider}
                   </div>
                 </div>
@@ -216,7 +216,7 @@ function NumbersView() {
                     onChange={(e) =>
                       setAgent(num, e.target.value ? Number(e.target.value) : null)
                     }
-                    className="rounded-lg border border-ink-700 bg-white px-2.5 py-1.5 text-[13px] text-ink-100 outline-none focus:border-accent-400/60"
+                    className="rounded-lg border border-ink-700 bg-white px-2.5 py-1.5 text-[0.8125rem] text-ink-100 outline-none focus:border-accent-400/60"
                   >
                     <option value="" className="bg-ink-900">
                       Auto (first active)
@@ -232,7 +232,7 @@ function NumbersView() {
                 <button
                   type="button"
                   onClick={() => toggleActive(num)}
-                  className="rounded-lg border border-ink-800 px-2.5 py-1.5 text-[13px] text-ink-300 transition hover:bg-ink-800"
+                  className="rounded-lg border border-ink-800 px-2.5 py-1.5 text-[0.8125rem] text-ink-300 transition hover:bg-ink-800"
                 >
                   {num.is_active ? "Disable" : "Enable"}
                 </button>
@@ -351,7 +351,7 @@ function AddNumberForm({
         </div>
       </div>
       {error && (
-        <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[13px] text-rose-700">
+        <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[0.8125rem] text-rose-700">
           {error}
         </p>
       )}

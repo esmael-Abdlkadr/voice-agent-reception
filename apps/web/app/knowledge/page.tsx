@@ -164,7 +164,7 @@ function KnowledgeView() {
 
       <ReadOnlyBanner />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[300px_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[18.75rem_1fr]">
         <aside className="space-y-1.5">
           {docs === null ? (
             <p className="px-3 py-2 text-sm text-ink-500">Loading...</p>
@@ -172,7 +172,7 @@ function KnowledgeView() {
             <div className="rounded-2xl bg-ink-900 p-8 text-center">
               <BookOpen className="mx-auto mb-2 h-5 w-5 text-ink-600" />
               <p className="text-sm text-ink-300">No documents yet.</p>
-              <p className="mt-1 text-[13px] text-ink-500">
+              <p className="mt-1 text-[0.8125rem] text-ink-500">
                 Upload a .txt, .md, or .pdf to get started.
               </p>
             </div>
@@ -193,7 +193,7 @@ function KnowledgeView() {
                   <div className="truncate text-sm font-medium text-ink-100">
                     {doc.filename}
                   </div>
-                  <div className="truncate text-[13px] text-ink-500">
+                  <div className="truncate text-[0.8125rem] text-ink-500">
                     {formatBytes(doc.size_bytes)} ·{" "}
                     {doc.status === "ready"
                       ? `${doc.chunk_count} chunks`
@@ -262,7 +262,7 @@ function DocDetail({
           <h2 className="truncate text-base font-medium text-ink-100">
             {doc.filename}
           </h2>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-500">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] text-ink-500">
             <StatusBadge status={doc.status} />
             <span>{formatBytes(doc.size_bytes)}</span>
             <span>{doc.chunk_count} chunks</span>
@@ -272,7 +272,7 @@ function DocDetail({
         <button
           type="button"
           onClick={() => onDelete(doc)}
-          className="flex items-center gap-1.5 rounded-lg border border-rose-500/30 px-3 py-1.5 text-[13px] text-rose-700 transition hover:bg-rose-500/10"
+          className="flex items-center gap-1.5 rounded-lg border border-rose-500/30 px-3 py-1.5 text-[0.8125rem] text-rose-700 transition hover:bg-rose-500/10"
         >
           <Trash2 className="h-3.5 w-3.5" />
           Delete
@@ -283,7 +283,7 @@ function DocDetail({
         <h3 className="mb-1.5 text-sm font-medium text-ink-500">
           Search test
         </h3>
-        <p className="mb-3 text-[13px] text-ink-500">
+        <p className="mb-3 text-[0.8125rem] text-ink-500">
           Try a question your agent might be asked. Runs across all docs in this
           workspace.
         </p>
@@ -310,7 +310,7 @@ function DocDetail({
           </button>
         </form>
         {doc.status !== "ready" && (
-          <p className="mt-2 text-[13px] text-amber-800">
+          <p className="mt-2 text-[0.8125rem] text-amber-800">
             {doc.status === "processing"
               ? "Embeddings still processing. Search activates once ready (first upload also downloads the local embedding model)."
               : "This document failed to process. Try re-uploading."}
@@ -331,7 +331,7 @@ function DocDetail({
                   key={`${hit.doc_id}-${hit.chunk_idx}`}
                   className="rounded-lg border border-ink-700 bg-white/60 p-3"
                 >
-                  <header className="mb-1.5 flex items-center justify-between text-[13px] text-ink-500">
+                  <header className="mb-1.5 flex items-center justify-between text-[0.8125rem] text-ink-500">
                     <span className="font-mono text-ink-300">
                       #{idx + 1} · {hit.filename} (chunk {hit.chunk_idx})
                     </span>

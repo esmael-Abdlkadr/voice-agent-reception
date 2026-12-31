@@ -51,19 +51,19 @@ export function WorkspaceSwitcher() {
         <div className="min-w-0 flex-1">
           {current ? (
             <>
-              <div className="truncate text-[13px] font-medium text-ink-100">
+              <div className="truncate text-[0.8125rem] font-medium text-ink-100">
                 {current.name}
               </div>
-              <div className="truncate text-[13px] capitalize text-ink-500">
+              <div className="truncate text-[0.8125rem] capitalize text-ink-500">
                 {current.role}
               </div>
             </>
           ) : (
             <>
-              <div className="truncate text-[13px] font-medium text-ink-300">
+              <div className="truncate text-[0.8125rem] font-medium text-ink-300">
                 No workspace
               </div>
-              <div className="truncate text-[13px] capitalize text-ink-500">
+              <div className="truncate text-[0.8125rem] capitalize text-ink-500">
                 {workspaces.length === 0 ? "create one" : "select"}
               </div>
             </>
@@ -78,7 +78,7 @@ export function WorkspaceSwitcher() {
           className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-lg border border-ink-800 bg-ink-900 p-1 shadow-xl shadow-ink-100/10"
         >
           {workspaces.length === 0 ? (
-            <div className="px-3 py-2 text-[13px] text-ink-500">
+            <div className="px-3 py-2 text-[0.8125rem] text-ink-500">
               You have no workspaces yet.
             </div>
           ) : (
@@ -103,8 +103,8 @@ export function WorkspaceSwitcher() {
                     <Building2 className="h-3 w-3" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13px] font-medium">{w.name}</div>
-                    <div className="truncate text-[13px] capitalize text-ink-500">
+                    <div className="truncate text-[0.8125rem] font-medium">{w.name}</div>
+                    <div className="truncate text-[0.8125rem] capitalize text-ink-500">
                       {w.role}
                     </div>
                   </div>

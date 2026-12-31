@@ -191,7 +191,7 @@ function CallsView() {
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside className="max-h-80 w-full shrink-0 overflow-y-auto border-b border-ink-800 bg-white lg:max-h-none lg:w-[340px] lg:border-b-0 lg:border-r">
+        <aside className="max-h-80 w-full shrink-0 overflow-y-auto border-b border-ink-800 bg-white lg:max-h-none lg:w-[21.25rem] wide:w-[26rem] lg:border-b-0 lg:border-r">
           {calls === null ? (
             <p className="px-5 py-4 text-sm text-ink-500">Loading...</p>
           ) : filtered.length === 0 ? (
@@ -200,7 +200,7 @@ function CallsView() {
               <p className="text-sm font-medium text-ink-200">
                 {calls.length === 0 ? "No calls yet" : "No calls match this filter"}
               </p>
-              <p className="mt-1 max-w-[260px] text-[13px] text-ink-500">
+              <p className="mt-1 max-w-[16.25rem] text-[0.8125rem] text-ink-500">
                 {calls.length === 0
                   ? "Calls show up here once a caller talks to the agent. Try one yourself on the Call Maya page."
                   : "Try All to see everything in this workspace."}
@@ -220,7 +220,7 @@ function CallsView() {
                   >
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="truncate font-semibold">{callerLabel(c)}</span>
-                      <span className="shrink-0 text-[13px] tabular-nums text-ink-500">
+                      <span className="shrink-0 text-[0.8125rem] tabular-nums text-ink-500">
                         {formatRelative(c.started_at)}
                       </span>
                     </span>
@@ -277,7 +277,11 @@ function CallDetailPanel({
   const moments = timelineOf(call, liveTurns, liveTools);
 
   return (
-    <article className="px-5 py-8 sm:px-10">
+    <article
+      className={`mx-auto max-w-[84rem] px-5 py-8 sm:px-10 ${
+        isLive ? "" : "wide:grid wide:grid-cols-[minmax(0,1fr)_24rem] wide:grid-rows-[auto_1fr] wide:gap-x-16"
+      }`}
+    >
       <header>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h2 className="text-3xl font-bold tracking-tight">{callerLabel(call)}</h2>
@@ -300,42 +304,44 @@ function CallDetailPanel({
       )}
 
       {!isLive && (
-        <p className="mt-6 max-w-2xl text-xl font-medium leading-8 text-ink-200">
-          {callSummary(call)}
-        </p>
-      )}
-      {call.escalation_reason && !isLive && (
-        <p className="mt-3 max-w-2xl leading-7 text-ink-400">
-          Why a person was called: {call.escalation_reason}
-        </p>
+        <div className="mt-6 max-w-2xl wide:col-start-2 wide:row-span-2 wide:row-start-1 wide:mt-0 wide:self-start wide:rounded-2xl wide:bg-white wide:p-7">
+          <p className="text-xl font-medium leading-8 text-ink-200">{callSummary(call)}</p>
+          {call.escalation_reason && (
+            <p className="mt-3 leading-7 text-ink-400">
+              Why a person was called: {call.escalation_reason}
+            </p>
+          )}
+        </div>
       )}
 
-      <section className="mt-9 border-t border-ink-800 pt-7">
-        <h3 className="mb-5 text-lg font-bold">Transcript</h3>
-        {moments.length === 0 ? (
-          <p className="text-ink-500">
-            {isLive
-              ? "Waiting for the first words."
-              : "Nothing was said. The caller may have hung up first."}
-          </p>
-        ) : (
-          <CallTimeline moments={moments} guest={call.caller_name?.split(" ")[0] ?? "Guest"} />
-        )}
-      </section>
+      <div>
+        <section className="mt-9 border-t border-ink-800 pt-7">
+          <h3 className="mb-5 text-lg font-bold">Transcript</h3>
+          {moments.length === 0 ? (
+            <p className="text-ink-500">
+              {isLive
+                ? "Waiting for the first words."
+                : "Nothing was said. The caller may have hung up first."}
+            </p>
+          ) : (
+            <CallTimeline moments={moments} guest={call.caller_name?.split(" ")[0] ?? "Guest"} />
+          )}
+        </section>
 
-      <details className="mt-10 border-t border-ink-800 pt-5 text-sm text-ink-400">
-        <summary className="w-fit cursor-pointer font-medium transition hover:text-ink-100">
-          Technical details
-        </summary>
-        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
-          <dt>Caller</dt>
-          <dd className="break-all font-mono text-[13px]">{call.caller_identity}</dd>
-          <dt>Voice room</dt>
-          <dd className="break-all font-mono text-[13px]">{call.livekit_room_id}</dd>
-          <dt>Outcome</dt>
-          <dd>{call.outcome ?? "None"}</dd>
-        </dl>
-      </details>
+        <details className="mt-10 border-t border-ink-800 pt-5 text-sm text-ink-400">
+          <summary className="w-fit cursor-pointer font-medium transition hover:text-ink-100">
+            Technical details
+          </summary>
+          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
+            <dt>Caller</dt>
+            <dd className="break-all font-mono text-[0.8125rem]">{call.caller_identity}</dd>
+            <dt>Voice room</dt>
+            <dd className="break-all font-mono text-[0.8125rem]">{call.livekit_room_id}</dd>
+            <dt>Outcome</dt>
+            <dd>{call.outcome ?? "None"}</dd>
+          </dl>
+        </details>
+      </div>
     </article>
   );
 }

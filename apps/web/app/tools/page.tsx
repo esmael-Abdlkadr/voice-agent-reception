@@ -125,7 +125,7 @@ function ToolsView() {
       </GuestNote>
 
       {!user?.is_guest && (
-      <div className="grid gap-5 lg:grid-cols-[240px_1fr]">
+      <div className="grid gap-5 lg:grid-cols-[15rem_1fr]">
         <aside className="space-y-1.5">
           {tools.length === 0 && selectedId !== -1 ? (
             <button
@@ -157,7 +157,7 @@ function ToolsView() {
                 <div className="truncate font-mono text-sm text-ink-100">
                   {t.name}
                 </div>
-                <div className="truncate text-[13px] text-ink-500">
+                <div className="truncate text-[0.8125rem] text-ink-500">
                   {hostname(t.webhook_url)}
                 </div>
               </div>
@@ -294,7 +294,7 @@ function ToolForm({
         <h2 className="font-mono text-base text-ink-100">
           {isNew ? "new_tool" : tool!.name}
         </h2>
-        <p className="mt-0.5 text-[13px] text-ink-500">
+        <p className="mt-0.5 text-[0.8125rem] text-ink-500">
           {isNew
             ? "Define a webhook the agent can call mid-conversation."
             : `Created ${new Date(tool!.created_at).toLocaleString()}`}
@@ -333,7 +333,7 @@ function ToolForm({
           value={webhookUrl}
           onChange={(e) => setWebhookUrl(e.target.value)}
           placeholder="https://api.your-client.com/lookup_order"
-          className={`${inputClass} font-mono text-[12px]`}
+          className={`${inputClass} font-mono text-xs`}
         />
       </Field>
 
@@ -343,7 +343,7 @@ function ToolForm({
           value={authHeader}
           onChange={(e) => setAuthHeader(e.target.value)}
           placeholder="Bearer ${'{your-token}'}"
-          className={`${inputClass} font-mono text-[12px]`}
+          className={`${inputClass} font-mono text-xs`}
         />
       </Field>
 
@@ -396,7 +396,7 @@ function ToolForm({
               Live test
             </span>
           </div>
-          <p className="mb-3 text-[13px] text-ink-500">
+          <p className="mb-3 text-[0.8125rem] text-ink-500">
             Send a sample <span className="font-mono text-ink-400">query</span>{" "}
             to your webhook and inspect the response.
           </p>
@@ -423,7 +423,7 @@ function ToolForm({
             </button>
           </div>
           {testResult && (
-            <div className="mt-3 rounded-lg border border-ink-700 bg-white/60 p-3 font-mono text-[13px]">
+            <div className="mt-3 rounded-lg border border-ink-700 bg-white/60 p-3 font-mono text-[0.8125rem]">
               <div className="mb-1.5 flex items-center justify-between">
                 <span
                   className={
@@ -469,7 +469,7 @@ function BuiltIn() {
       <h2 className="text-xl font-bold tracking-tight">What Maya can always do</h2>
       <dl className="mt-4 divide-y divide-ink-800 rounded-2xl bg-white px-5 sm:px-6">
         {BUILT_IN.map(([name, description]) => (
-          <div key={name} className="grid gap-x-8 gap-y-1 py-4 sm:grid-cols-[220px_1fr]">
+          <div key={name} className="grid gap-x-8 gap-y-1 py-4 sm:grid-cols-[13.75rem_1fr]">
             <dt className="font-semibold">{name}</dt>
             <dd className="leading-6 text-ink-400">{description}</dd>
           </div>
@@ -497,7 +497,7 @@ function Field({
         {label}
       </label>
       {children}
-      {hint && <p className="mt-1.5 text-[13px] text-ink-500">{hint}</p>}
+      {hint && <p className="mt-1.5 text-[0.8125rem] text-ink-500">{hint}</p>}
     </div>
   );
 }

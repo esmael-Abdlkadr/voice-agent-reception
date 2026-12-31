@@ -72,7 +72,7 @@ export function RoomsEditor({
       <ul className="space-y-4 sm:space-y-2">
         {rows.map((row) => (
           <li key={row.key} className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2 sm:grid-cols-[2fr_1fr_1fr_1fr_auto]">
-            <label className="col-span-4 text-[13px] text-ink-500 sm:col-span-1">
+            <label className="col-span-4 text-[0.8125rem] text-ink-500 sm:col-span-1">
               Room type
               <input
                 required
@@ -83,7 +83,7 @@ export function RoomsEditor({
               />
             </label>
             {FIELDS.map((field) => (
-              <label key={field.name} className="text-[13px] text-ink-500">
+              <label key={field.name} className="text-[0.8125rem] text-ink-500">
                 {field.label}
                 <input
                   required

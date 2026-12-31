@@ -12,6 +12,10 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+html {
+  font-size: clamp(100%, calc(100% + (100vw - 1800px) * 0.004), 135%);
+}
+
 html,
 body {
   margin: 0;
@@ -65,7 +69,11 @@ select {
   }
 
   .page {
-    @apply w-full max-w-[1120px] px-5 pb-20 pt-8 sm:px-10 sm:pt-10;
+    @apply mx-auto w-full max-w-[100rem] px-5 pb-20 pt-8 sm:px-10 sm:pt-10;
+  }
+
+  .site {
+    @apply mx-auto max-w-[82.5rem] px-5 sm:px-10 wide:max-w-[94rem];
   }
 
   .page-title {

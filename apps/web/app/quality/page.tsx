@@ -108,7 +108,7 @@ function QualityView() {
       {scenarios === null ? (
         <p className="text-sm text-ink-500">Loading...</p>
       ) : (
-        <ul className="divide-y divide-ink-800 rounded-2xl bg-white">
+        <ul className="grid gap-px overflow-hidden rounded-2xl bg-ink-800 wide:grid-cols-2">
           {scenarios.map((scenario) => (
             <ScenarioRow
               key={scenario.key}
@@ -139,7 +139,7 @@ function ScenarioRow({
   const isRunning = run?.status === "running";
 
   return (
-    <li className="grid gap-x-12 gap-y-5 p-5 sm:p-7 lg:grid-cols-[300px_1fr]">
+    <li className="grid content-start gap-x-12 gap-y-5 bg-white p-5 sm:p-7 lg:grid-cols-[18.75rem_1fr]">
       <div>
         <h2 className="text-lg font-bold tracking-tight">{scenario.title}</h2>
         <p className="mt-1 leading-6 text-ink-400">{scenario.about}</p>

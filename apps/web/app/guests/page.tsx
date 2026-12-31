@@ -81,7 +81,7 @@ function GuestsView() {
           {guests.map((guest) => (
             <li
               key={guest.id}
-              className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-3 p-5 lg:grid-cols-[220px_1fr_auto] lg:p-6"
+              className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-3 p-5 lg:grid-cols-[13.75rem_1fr_auto] lg:p-6"
             >
               <div className="min-w-0">
                 <h2 className="text-lg font-bold tracking-tight">
