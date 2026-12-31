@@ -70,7 +70,10 @@ export default function LoginPage() {
       <header className="site flex items-center justify-between py-5">
         <span className="text-lg font-bold tracking-tight">VoiceOps</span>
         <nav className="flex gap-6 text-sm font-medium text-ink-400">
-          <a href="#sign-in" className="transition hover:text-ink-100">
+          <a href="/connect" className="transition hover:text-ink-100">
+            Use her in Claude
+          </a>
+          <a href="#sign-in" className="hidden transition hover:text-ink-100 sm:inline">
             Team sign-in
           </a>
           <a href={REPO} className="transition hover:text-ink-100">

@@ -162,7 +162,7 @@ def is_workspace_manager(session: Session, user: User, workspace_id: int) -> boo
     return member is not None and member.role in ("owner", "admin")
 
 
-def _resolve_member_role(
+def resolve_member_role(
     session: Session, user: User, workspace_id: int
 ) -> tuple[Workspace, WorkspaceRole]:
     """Returns (workspace, effective_role). Raises 403/404 if access is denied."""
@@ -202,7 +202,7 @@ def require_workspace_role(min_role: WorkspaceRole):
             return workspace
 
         user = current_user(credentials=credentials, session=session)
-        workspace, role = _resolve_member_role(session, user, workspace_id)
+        workspace, role = resolve_member_role(session, user, workspace_id)
         if _ROLE_RANK[role] < threshold:
             raise HTTPException(
                 status_code=403,

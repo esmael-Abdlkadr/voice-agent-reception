@@ -543,3 +543,21 @@ class ScenarioPublic(BaseModel):
 
 class QualityPage(BaseModel):
     scenarios: list[ScenarioPublic]
+
+
+class ConnectorRequest(BaseModel):
+    request: str = Field(max_length=8000)
+
+
+class ConnectorRequestInfo(BaseModel):
+    client_name: str
+    returns_to: str
+    refuse_url: str
+
+
+class ConnectorConsent(ConnectorRequest):
+    workspace_id: int
+
+
+class ConnectorAnswer(BaseModel):
+    redirect_url: str

@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Hotel card</title>
+    <style>
+      :root {
+        --ink: #0f1b3a;
+        --desk: #16307f;
+        --line: #3a56ad;
+        --soft: #c6d3f7;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html {
+        background: transparent;
+      }
+      body {
+        font: 15px/1.45 var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+        color: #fff;
+      }
+      main {
+        border-radius: 18px;
+        background: var(--desk);
+        padding: 20px;
+      }
+      h1 {
+        font-size: 20px;
+        line-height: 1.2;
+        letter-spacing: -0.015em;
+      }
+      .when {
+        margin-top: 2px;
+        color: var(--soft);
+      }
+      ul {
+        list-style: none;
+        margin-top: 14px;
+        padding: 0;
+      }
+      li {
+        display: grid;
+        grid-template-columns: 34px 1fr auto;
+        gap: 2px 14px;
+        align-items: center;
+        border-top: 1px solid var(--line);
+        padding: 12px 0;
+      }
+      li:last-child {
+        padding-bottom: 0;
+      }
+      svg {
+        display: block;
+        width: 34px;
+      }
+      .name {
+        font-size: 16px;
+        font-weight: 650;
+      }
+      .detail {
+        color: var(--soft);
+      }
+      .price {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .price strong {
+        display: block;
+        font-size: 18px;
+      }
+      .full svg {
+        opacity: 0.35;
+      }
+      button {
+        margin-top: 6px;
+        border: 0;
+        border-radius: 999px;
+        background: #fff;
+        padding: 9px 16px;
+        color: #1b3a9c;
+        font: inherit;
+        font-weight: 650;
+        cursor: pointer;
+      }
+      button:hover {
+        background: var(--soft);
+      }
+      button:disabled {
+        background: transparent;
+        color: var(--soft);
+        cursor: default;
+      }
+      button:focus-visible {
+        outline: 2px solid #ffc533;
+        outline-offset: 2px;
+      }
+      .slip {
+        display: flex;
+        gap: 18px;
+        border-radius: 12px;
+        background: #fff;
+        padding: 18px;
+        color: var(--ink);
+      }
+      .slip svg {
+        flex: none;
+        width: 46px;
+      }
+      .cancelled svg {
+        opacity: 0.3;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 4px 16px;
+        margin-top: 10px;
+      }
+      dt {
+        color: #55627f;
+      }
+      dd {
+        font-weight: 550;
+      }
+      .note {
+        margin-top: 10px;
+        color: #33416a;
+      }
+      @media (max-width: 420px) {
+        main {
+          padding: 16px;
+        }
+        li {
+          grid-template-columns: 30px 1fr;
+        }
+        .price {
+          grid-column: 2;
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 4px 12px;
+          text-align: left;
+        }
+        button {
+          margin-top: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="card" hidden></main>
+    <script>
+      const COLORS = { SQ: "#ffc533", DK: "#7cc7ff", TD: "#ff7d5c", ES: "#55d6a5" };
+      const STATUS = { confirmed: "Booked", requested: "Request saved", cancelled: "Cancelled" };
+      const card = document.getElementById("card");
+      let canAsk = false;
+      let result = null;
+      let lastId = 0;
+
+      const send = (message) => parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
+      const request = (method, params) => send({ id: ++lastId, method, params });
+
+      function el(tag, props = {}, ...children) {
+        const node = Object.assign(document.createElement(tag), props);
+        node.append(...children.filter((child) => child !== null));
+        return node;
+      }
+
+      const code = (room) =>
+        room
+          .split(/\s+/)
+          .map((word) => word[0])
+          .join("")
+          .slice(0, 2)
+          .toUpperCase();
+
+      function fob(room) {
+        const holder = el("template");
+        holder.innerHTML = `<svg viewBox="4 10 64 128" aria-hidden="true">
+          <path d="M36 38 61 80 36 126 11 80Z" stroke-width="12" stroke-linejoin="round"/>
+          <circle cx="36" cy="46" r="4.5" fill="#0a1845"/>
+          <circle cx="38" cy="27" r="13" fill="none" stroke="#a9b8dd" stroke-width="3"/>
+          <text x="36" y="91" text-anchor="middle" font-size="24" font-weight="700" fill="#0f1b3a"></text>
+        </svg>`;
+        const svg = holder.content.firstElementChild;
+        const color = COLORS[code(room)] ?? "#d9b36a";
+        svg.querySelector("path").setAttribute("fill", color);
+        svg.querySelector("path").setAttribute("stroke", color);
+        svg.querySelector("text").textContent = code(room);
+        return svg;
+      }
+
+      const day = (value, weekday) =>
+        new Date(`${value}T00:00:00`).toLocaleDateString("en-US", {
+          weekday,
+          month: "short",
+          day: "numeric",
+        });
+      const dates = (stay) => `${day(stay.check_in, "short")} to ${day(stay.check_out, "short")}`;
+      const shortDates = (stay) => `${day(stay.check_in)} to ${day(stay.check_out)}`;
+      const count = (number, one, many) => `${number} ${number === 1 ? one : many}`;
+      const nights = (data) => count(data.nights, "night", "nights");
+      const people = (data) => count(data.guests, "person", "people");
+
+      function choose(data, room, button) {
+        button.disabled = true;
+        button.textContent = "Chosen";
+        const text = `I want the ${room.room_type}, ${data.check_in} to ${data.check_out}, for ${people(data)}. The total is $${room.total_price}.`;
+        request("ui/message", { role: "user", content: [{ type: "text", text }] });
+      }
+
+      function roomRow(data, room) {
+        const button = el("button", { type: "button", textContent: "Choose" });
+        button.setAttribute("aria-label", `Choose the ${room.room_type}`);
+        button.onclick = () => choose(data, room, button);
+        const others = room.other_dates.map(shortDates).join(", or ");
+        const detail = room.free
+          ? `${room.free} free, $${room.nightly_rate} a night`
+          : others
+            ? `Full. Free ${others}`
+            : "Full";
+        return el(
+          "li",
+          { className: room.free ? "" : "full" },
+          fob(room.room_type),
+          el(
+            "div",
+            {},
+            el("p", { className: "name", textContent: room.room_type }),
+            el("p", { className: "detail", textContent: detail }),
+          ),
+          room.free
+            ? el(
+                "div",
+                { className: "price" },
+                el("strong", { textContent: `$${room.total_price}` }),
+                canAsk ? button : null,
+              )
+            : null,
+        );
+      }
+
+      function roomList(data) {
+        return [
+          el("h1", { textContent: data.hotel }),
+          el("p", {
+            className: "when",
+            textContent: `${dates(data)}, ${nights(data)}, ${people(data)}`,
+          }),
+          data.rooms.length
+            ? el("ul", {}, ...data.rooms.map((room) => roomRow(data, room)))
+            : el("p", { className: "when", textContent: "No room is big enough for this group." }),
+        ];
+      }
+
+      function slip(data) {
+        const rows = [
+          ["Guest", `${data.guest_name}, ${people(data)}`],
+          ["Stay", `${dates(data)}, ${nights(data)}`],
+        ];
+        if (data.total_price !== null && data.status !== "cancelled") {
+          rows.push(["Price", `$${data.total_price} before tax`]);
+        }
+        return [
+          el(
+            "div",
+            { className: `slip ${data.status}` },
+            fob(data.room_type),
+            el(
+              "div",
+              {},
+              el("h1", { textContent: `${STATUS[data.status] ?? data.status}: ${data.room_type}` }),
+              el(
+                "dl",
+                {},
+                ...rows.flatMap(([term, value]) => [
+                  el("dt", { textContent: term }),
+                  el("dd", { textContent: value }),
+                ]),
+              ),
+              data.note ? el("p", { className: "note", textContent: data.note }) : null,
+            ),
+          ),
+        ];
+      }
+
+      function draw() {
+        card.hidden = result === null;
+        if (result) card.replaceChildren(...(result.rooms ? roomList(result) : slip(result)));
+      }
+
+      function applyStyle(context) {
+        const root = document.documentElement.style;
+        if (context?.theme) root.colorScheme = context.theme;
+        const font = context?.styles?.variables?.["--font-sans"];
+        if (font) root.setProperty("--font-sans", font);
+      }
+
+      addEventListener("message", ({ source, data }) => {
+        if (source !== parent || data?.jsonrpc !== "2.0") return;
+        if (data.id === 1 && data.result) {
+          canAsk = Boolean(data.result.hostCapabilities?.message);
+          applyStyle(data.result.hostContext);
+          send({ method: "ui/notifications/initialized" });
+          draw();
+        } else if (data.method === "ui/notifications/tool-result") {
+          result = data.params.isError ? null : (data.params.structuredContent ?? null);
+          draw();
+        } else if (data.method === "ui/notifications/host-context-changed") {
+          applyStyle(data.params);
+        } else if (data.method && data.id !== undefined) {
+          send({ id: data.id, result: {} });
+        }
+      });
+
+      new ResizeObserver(() =>
+        send({
+          method: "ui/notifications/size-changed",
+          params: { height: Math.ceil(document.body.getBoundingClientRect().height) },
+        }),
+      ).observe(document.body);
+
+      request("ui/initialize", {
+        protocolVersion: "2026-01-26",
+        appInfo: { name: "hotel-card", version: "1.0.0" },
+        appCapabilities: {},
+      });
+    </script>
+  </body>
+</html>

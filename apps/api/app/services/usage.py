@@ -33,6 +33,10 @@ def _increment(session: Session, key: str) -> int:
     return count
 
 
+def first_use(session: Session, key: str) -> bool:
+    return _increment(session, key) == 1
+
+
 def take(
     session: Session, action: str, visitor: str, per_visitor: int, per_day: int, label: str
 ) -> None:

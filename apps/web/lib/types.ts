@@ -262,3 +262,9 @@ export type RoomToken = {
   identity: string;
   max_seconds: number | null;
 };
+
+export type ConnectorRequestInfo = {
+  client_name: string;
+  returns_to: string;
+  refuse_url: string;
+};
