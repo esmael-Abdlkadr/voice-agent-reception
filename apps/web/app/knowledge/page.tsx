@@ -163,7 +163,7 @@ function KnowledgeView() {
 
       <ReadOnlyBanner />
 
-      <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[300px_1fr]">
         <aside className="space-y-1.5">
           {docs === null ? (
             <p className="px-3 py-2 text-sm text-ink-500">Loading...</p>
