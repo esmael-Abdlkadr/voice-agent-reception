@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   BookOpen,
   Bot,
@@ -55,6 +56,7 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const pagePosition = useRef(0);
   const {
     status,
     user,
@@ -118,6 +120,14 @@ export function AppShell({
     );
   });
 
+  function toggleMenu() {
+    const opening = !menuOpen;
+    const position = window.scrollY;
+    flushSync(() => setMenuOpen(opening));
+    window.scrollTo(0, opening ? 0 : pagePosition.current);
+    if (opening) pagePosition.current = position;
+  }
+
   function signOut() {
     logout();
     router.replace("/login");
@@ -131,7 +141,7 @@ export function AppShell({
           type="button"
           aria-expanded={menuOpen}
           aria-controls="menu"
-          onClick={() => setMenuOpen(!menuOpen)}
+          onClick={toggleMenu}
           className="-mr-2 flex h-11 items-center gap-2 rounded-lg px-2 font-medium"
         >
           {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -143,7 +153,7 @@ export function AppShell({
         id="menu"
         className={`${
           menuOpen ? "flex" : "hidden"
-        } fixed inset-x-0 bottom-0 top-14 z-20 flex-col overflow-y-auto bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[248px] lg:shrink-0 lg:border-r lg:border-ink-800`}
+        } flex-1 flex-col bg-white lg:sticky lg:top-0 lg:z-20 lg:flex lg:h-screen lg:w-[248px] lg:flex-none lg:overflow-y-auto lg:border-r lg:border-ink-800`}
       >
         <div className="px-5 pb-5 pt-6">
           <div className="mb-5 hidden text-lg font-bold tracking-tight lg:block">VoiceOps</div>
@@ -168,7 +178,9 @@ export function AppShell({
         </div>
       </aside>
 
-      <main className="flex min-w-0 flex-1 flex-col bg-ink-950 [&>*]:w-full">
+      <main
+        className={`${menuOpen ? "hidden lg:flex" : "flex"} min-w-0 flex-1 flex-col bg-ink-950 [&>*]:w-full`}
+      >
         {accessDenied ? (
           <div className="mx-auto max-w-2xl px-4 pb-16 pt-8 sm:px-8">
             <div className="grid place-items-center rounded-2xl border border-ink-800 bg-ink-900/30 py-20 text-center">
