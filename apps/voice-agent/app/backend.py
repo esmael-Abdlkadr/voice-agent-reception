@@ -57,7 +57,7 @@ class CallRecord:
             "caller_identity": caller,
             "started_at": datetime.now(timezone.utc).isoformat(),
         }
-        self._room = room
+        self.room = room
         self._start = time.monotonic()
         self._turns: list[dict[str, Any]] = []
         self._tools: list[dict[str, Any]] = []
@@ -65,6 +65,7 @@ class CallRecord:
         self.escalation_reason: str | None = None
         self.person_joined = False
         self.booking: dict[str, Any] | None = None
+        self.known_name: str | None = None
 
     def now_ms(self) -> int:
         return int((time.monotonic() - self._start) * 1000)
@@ -92,7 +93,7 @@ class CallRecord:
                 "tool_calls": self._tools,
             },
         )
-        log.info("Saved call %s: HTTP %s", self._room, response.status_code)
+        log.info("Saved call %s: HTTP %s", self.room, response.status_code)
 
     def turn(self, role: str, text: str) -> None:
         turn = {"role": role, "text": text, "ts_ms": self.now_ms()}
@@ -103,6 +104,18 @@ class CallRecord:
         """True if this side of the call already said at least one of the words."""
         said = {word for t in self._turns if t["role"] == role for word in _words(t["text"])}
         return not said.isdisjoint(_words(words))
+
+    def knows_guest(self, name: str) -> bool:
+        """True if the guest said this name, or it is the name kept from an earlier call."""
+        return self.was_said("user", name) or name.casefold() == (self.known_name or "").casefold()
+
+    def transcript(self) -> str:
+        speakers = {"user": "Caller", "agent": "Receptionist"}
+        return "\n".join(f"{speakers[t['role']]}: {t['text']}" for t in self._turns)
+
+    def actions(self) -> str:
+        done = [t for t in self._tools if t["status"] == "success" and "check_in" in t["result_json"]]
+        return "\n".join(f"{t['tool_name']}: {t['result_json']}" for t in done) or "none"
 
     def guest_answered(self, topic: str = "") -> bool:
         """True if the agent just asked a question, about the topic if given, and got a reply."""
@@ -147,7 +160,7 @@ class CallRecord:
             await self._backend.request(
                 "POST",
                 "/calls/stream",
-                json={"livekit_room_id": self._room, "kind": kind, **fields},
+                json={"livekit_room_id": self.room, "kind": kind, **fields},
             )
         except httpx.HTTPError as error:
             log.warning("Live event was not delivered: %s", type(error).__name__)

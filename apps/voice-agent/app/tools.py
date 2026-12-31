@@ -1,7 +1,7 @@
 """What the receptionist can do during a call."""
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 import httpx
@@ -10,6 +10,18 @@ from livekit.agents import FunctionTool, function_tool
 from app.backend import Backend, CallRecord
 
 NOT_FOUND_YET = ("First find the booking with find_booking.", {"error": "no_booking"})
+WRONG_YEAR_DAYS = 90
+
+
+def next_time(day: str, today: date) -> str:
+    """Correct a wrong year. Around New Year the model often says last January for the next one."""
+    try:
+        parsed = date.fromisoformat(day)
+        while (today - parsed).days > WRONG_YEAR_DAYS:
+            parsed = parsed.replace(year=parsed.year + 1)
+    except ValueError:
+        return day
+    return parsed.isoformat()
 
 
 def _dates(check_in: str, nights: int) -> dict[str, str]:
@@ -22,6 +34,10 @@ def _dates(check_in: str, nights: int) -> dict[str, str]:
 
 def _day(value: str) -> str:
     return date.fromisoformat(value).strftime("%A, %B %-d")
+
+
+def _upcoming(day: str) -> str:
+    return next_time(day, datetime.now(timezone.utc).date())
 
 
 def _refused(response: httpx.Response) -> tuple[str, dict] | None:
@@ -113,6 +129,7 @@ def build_tools(
             nights: How many nights.
             num_guests: How many people will stay.
         """
+        check_in = _upcoming(check_in)
         args = {"check_in": check_in, "nights": nights, "num_guests": num_guests}
 
         async def check() -> tuple[str, dict]:
@@ -137,7 +154,12 @@ def build_tools(
 
     @function_tool
     async def book_room(
-        guest_name: str, check_in: str, nights: int, room_type: str, num_guests: int
+        guest_name: str,
+        check_in: str,
+        nights: int,
+        room_type: str,
+        num_guests: int,
+        wishes: str = "",
     ) -> str:
         """Book a free room. Use it only after you repeated all the details and the guest said
         yes.
@@ -148,17 +170,20 @@ def build_tools(
             nights: How many nights.
             room_type: The room the guest chose, named exactly as in check_rooms.
             num_guests: How many people will stay.
+            wishes: What the guest asked for, now or on an earlier call, such as a high floor.
         """
+        check_in = _upcoming(check_in)
         args = {
             "guest_name": guest_name,
             "check_in": check_in,
             "nights": nights,
             "room_type": room_type,
             "num_guests": num_guests,
+            "wishes": wishes,
         }
 
         async def book() -> tuple[str, dict]:
-            if not record.was_said("user", guest_name):
+            if not record.knows_guest(guest_name):
                 return "The guest has not given a name yet. Ask for it.", {"error": "no_name"}
             if not record.was_said("agent", guest_name):
                 return (
@@ -175,6 +200,7 @@ def build_tools(
                     "guest_phone": caller_phone,
                     "room_type": room_type,
                     "num_guests": num_guests,
+                    "notes": wishes[:1000],
                 },
             )
             if problem := _refused(response):
@@ -195,11 +221,12 @@ def build_tools(
             guest_name: Full name on the booking.
             check_in: Check-in date of the booking, as YYYY-MM-DD.
         """
+        check_in = _upcoming(check_in)
         args = {"guest_name": guest_name, "check_in": check_in}
 
         async def find() -> tuple[str, dict]:
             record.booking = None
-            if not record.was_said("user", guest_name):
+            if not record.knows_guest(guest_name):
                 return "The guest has not given that name. Ask for the full name.", {
                     "error": "no_name"
                 }
@@ -228,6 +255,7 @@ def build_tools(
             room_type: The room, named exactly as in check_rooms.
             num_guests: How many people will stay.
         """
+        check_in = _upcoming(check_in)
         args = {
             "check_in": check_in,
             "nights": nights,

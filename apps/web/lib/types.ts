@@ -128,6 +128,18 @@ export type CallSummary = {
   outcome: string | null;
   escalation_reason: string | null;
   duration_ms: number | null;
+  caller_name: string | null;
+  summary: string | null;
+};
+
+export type Caller = {
+  id: number;
+  name: string | null;
+  phone: string | null;
+  notes: string[];
+  last_summary: string;
+  call_count: number;
+  last_call_at: string;
 };
 
 export type CallTurn = {

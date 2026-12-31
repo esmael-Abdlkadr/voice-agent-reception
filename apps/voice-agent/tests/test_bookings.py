@@ -1,11 +1,12 @@
 import asyncio
 import json
+from datetime import date
 
 import httpx
 import pytest
 
 from app.backend import CallRecord
-from app.tools import build_tools
+from app.tools import build_tools, next_time
 
 BOOKING = {
     "id": 7,
@@ -201,3 +202,17 @@ def test_an_answer_in_two_parts_still_counts():
         assert not record.guest_answered("change")
 
     run(scenario())
+
+
+@pytest.mark.parametrize(
+    ("heard", "meant"),
+    [
+        ("2026-01-09", "2027-01-09"),
+        ("2025-01-09", "2027-01-09"),
+        ("2027-01-09", "2027-01-09"),
+        ("2026-12-30", "2026-12-30"),
+        ("next friday", "next friday"),
+    ],
+)
+def test_a_wrong_year_becomes_the_next_one(heard, meant):
+    assert next_time(heard, date(2026, 12, 31)) == meant

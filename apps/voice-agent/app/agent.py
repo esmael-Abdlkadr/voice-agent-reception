@@ -29,6 +29,7 @@ from livekit.agents import (
 )
 from livekit.agents.voice.room_io import RoomOptions
 
+from app import memory
 from app.backend import Backend, CallRecord
 from app.models import language_model, speech_to_text, text_to_speech
 from app.speech import without_markup
@@ -43,6 +44,7 @@ AGENT_NAME = os.getenv("LIVEKIT_AGENT_NAME", "voiceops-receptionist")
 API_URL = os.getenv("API_PUBLIC_URL", "http://localhost:8000").rstrip("/")
 PHONE_CALL_SECONDS = 1800
 GOODBYE_SECONDS = 12
+AFTER_CALL_SECONDS = 30
 OPERATOR_PREFIX = "operator-"
 
 DEFAULT_PERSONA = (
@@ -166,7 +168,7 @@ async def _end_after(ctx: JobContext, session: AgentSession, record: CallRecord,
     await ctx.delete_room()
 
 
-server = AgentServer()
+server = AgentServer(shutdown_process_timeout=AFTER_CALL_SECONDS)
 
 
 @server.rtc_session(agent_name=AGENT_NAME)
@@ -182,14 +184,19 @@ async def answer(ctx: JobContext) -> None:
         timer.cancel()
         try:
             await record.close()
+            await memory.remember(backend, record, model, known, call.phone)
         finally:
             await backend.close()
 
-    _, webhooks = await asyncio.gather(record.open(), backend.get("/tools"))
+    _, webhooks, known = await asyncio.gather(
+        record.open(), backend.get("/tools"), memory.recall(backend, call.phone)
+    )
+    record.known_name = known["name"] if known else None
+    model = language_model(config["llm_model"])
 
     session = AgentSession(
         stt=speech_to_text(),
-        llm=language_model(config["llm_model"]),
+        llm=model,
         tts=text_to_speech(config["voice_id"]),
         vad=inference.VAD(),
         turn_detection=inference.TurnDetector(version="v1-mini"),
@@ -206,7 +213,8 @@ async def answer(ctx: JobContext) -> None:
 
     receptionist = Receptionist(
         instructions=f"{config['persona_prompt'] or DEFAULT_PERSONA}\n\n"
-        + booking_rules(datetime.now(timezone.utc).date()),
+        + booking_rules(datetime.now(timezone.utc).date())
+        + memory.about(known),
         tools=build_tools(backend, record, webhooks, call.phone),
     )
     await session.start(
@@ -216,7 +224,7 @@ async def answer(ctx: JobContext) -> None:
         record=False,
     )
     _watch_for_person(ctx, session, record)
-    session.say(config["greeting"] or DEFAULT_GREETING)
+    session.say(memory.greeting(config["greeting"] or DEFAULT_GREETING, known))
 
 
 if __name__ == "__main__":

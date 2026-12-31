@@ -27,3 +27,10 @@ def database():
         connection.execute(text("CREATE SCHEMA public"))
     command.upgrade(Config("alembic.ini"), "head")
     return SessionFactory
+
+
+@pytest.fixture
+def hotel(database):
+    from tests.hotel import Hotel
+
+    return Hotel(database)

@@ -223,6 +223,8 @@ class Call(Base):
     escalation_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     recording_url: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
     duration_ms: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    caller_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     workspace: Mapped[Workspace] = relationship(back_populates="calls")
     agent: Mapped[Optional[Agent]] = relationship(back_populates="calls")
@@ -265,6 +267,22 @@ class CallToolCall(Base):
     status: Mapped[str] = mapped_column(String(16), default="success")
 
     call: Mapped[Call] = relationship(back_populates="tool_calls")
+
+
+class Caller(Base):
+    __tablename__ = "callers"
+    __table_args__ = (UniqueConstraint("workspace_id", "key", name="uq_callers_workspace_key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    workspace_id: Mapped[int] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
+    key: Mapped[str] = mapped_column(String(64))
+    name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    phone: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    notes: Mapped[list[str]] = mapped_column(JSON, default=list)
+    last_summary: Mapped[str] = mapped_column(Text, default="")
+    call_count: Mapped[int] = mapped_column(Integer, default=1)
+    last_call_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
 
 class RoomType(Base):
     __tablename__ = "room_types"

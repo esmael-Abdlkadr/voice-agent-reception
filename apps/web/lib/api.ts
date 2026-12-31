@@ -4,6 +4,7 @@ import type {
   AgentUpdate,
   CallDetail,
   CallSummary,
+  Caller,
   CurrentUserContext,
   Reservation,
   KnowledgeDoc,
@@ -161,6 +162,11 @@ export const api = {
     request<RoomToken>(`/workspaces/${workspaceId}/calls/${callId}/join`, {
       method: "POST",
     }),
+
+  listCallers: (workspaceId: number) =>
+    request<Caller[]>(`/workspaces/${workspaceId}/callers`),
+  forgetCaller: (workspaceId: number, callerId: number) =>
+    request<void>(`/workspaces/${workspaceId}/callers/${callerId}`, { method: "DELETE" }),
 
   listTools: (workspaceId: number) =>
     request<Tool[]>(`/workspaces/${workspaceId}/tools`),

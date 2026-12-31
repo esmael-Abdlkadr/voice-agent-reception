@@ -6,7 +6,7 @@ the persistence shape; these are the wire shape.
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -317,6 +317,8 @@ class CallSummary(BaseModel):
     outcome: Optional[str]
     escalation_reason: Optional[str]
     duration_ms: Optional[int]
+    caller_name: Optional[str]
+    summary: Optional[str]
 
 
 class CallDetail(CallSummary):
@@ -475,3 +477,27 @@ class RoomOffer(BaseModel):
     nightly_rate: int
     total_price: int
     other_dates: list[StayDates]
+
+
+class CallerRecall(BaseModel):
+    phone: Optional[str] = Field(default=None, max_length=32)
+
+
+class CallMemory(BaseModel):
+    livekit_room_id: str = Field(max_length=255)
+    phone: Optional[str] = Field(default=None, max_length=32)
+    name: Optional[str] = Field(default=None, max_length=255)
+    summary: str = Field(min_length=1, max_length=1000)
+    notes: list[Annotated[str, Field(min_length=1, max_length=200)]] = Field(max_length=5)
+
+
+class CallerPublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: Optional[str]
+    phone: Optional[str]
+    notes: list[str]
+    last_summary: str
+    call_count: int
+    last_call_at: datetime

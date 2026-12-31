@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app-shell";
 import { useAuth } from "@/components/auth-provider";
 import { JoinCallPanel } from "@/components/join-call-panel";
 import { useLiveCalls } from "@/lib/use-live-calls";
+import { formatRelative } from "@/lib/format";
 import type { CallSummary } from "@/lib/types";
 
 export default function HomePage() {
@@ -230,15 +231,4 @@ function formatDuration(ms: number | null | undefined): string {
   const seconds = totalSeconds % 60;
   if (minutes === 0) return `${seconds}s`;
   return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
-}
-
-function formatRelative(iso: string): string {
-  const date = new Date(iso);
-  const diff = Date.now() - date.getTime();
-  const minutes = Math.round(diff / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return date.toLocaleDateString();
 }

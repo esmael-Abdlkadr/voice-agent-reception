@@ -13,6 +13,7 @@ import {
   PhoneCall,
   Radio,
   Settings,
+  Users,
   Wrench,
 } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
@@ -30,6 +31,7 @@ const navItems: {
   { href: "/", label: "Live", icon: Radio, minRole: "admin" },
   { href: "/calls", label: "Calls", icon: PhoneCall, minRole: "viewer" },
   { href: "/reservations", label: "Reservations", icon: CalendarDays, minRole: "viewer" },
+  { href: "/guests", label: "Guests", icon: Users, minRole: "admin" },
   { href: "/agent", label: "Agent", icon: Bot, minRole: "admin" },
   { href: "/numbers", label: "Numbers", icon: Phone, minRole: "admin" },
   { href: "/knowledge", label: "Knowledge", icon: BookOpen, minRole: "admin" },
