@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import type { RoomBoard } from "@/lib/types";
-import { useEventStream } from "@/lib/use-event-stream";
+import { useEventStream, type LiveEvent } from "@/lib/use-event-stream";
 
 const HIGHLIGHT_MS = 6000;
 
@@ -26,7 +26,7 @@ function changedCells(before: RoomBoard | null, after: RoomBoard): Set<string> {
   );
 }
 
-export function useRoomBoard(workspaceId: number | null, onBooking?: () => void) {
+export function useRoomBoard(workspaceId: number | null, onEvent?: (event: LiveEvent) => void) {
   const [board, setBoard] = useState<RoomBoard | null>(null);
   const [changed, setChanged] = useState<Set<string>>(new Set());
   const latest = useRef<RoomBoard | null>(null);
@@ -53,9 +53,9 @@ export function useRoomBoard(workspaceId: number | null, onBooking?: () => void)
   }, [reload]);
 
   useEventStream(workspaceId !== null, (event) => {
-    if (event.type !== "reservation" || event.workspace_id !== workspaceId) return;
-    reload();
-    onBooking?.();
+    if (event.workspace_id !== workspaceId) return;
+    if (event.type === "reservation") reload();
+    onEvent?.(event);
   });
 
   return { board, changed, reload };

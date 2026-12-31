@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Archivo, JetBrains_Mono } from "next/font/google";
 import { AuthProvider } from "@/components/auth-provider";
 import "./globals.css";
 
-const sans = Inter({
+const sans = Archivo({
   subsets: ["latin"],
+  axes: ["wdth"],
   variable: "--font-sans",
   display: "swap",
 });
@@ -15,9 +16,9 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "VoiceOps: an AI receptionist you can call",
+  title: "VoiceOps: call the front desk, Maya picks up",
   description:
-    "Call a voice agent that answers from a company's documents, takes bookings and brings in a person when needed.",
+    "Maya is an AI hotel receptionist. She checks which rooms are free, books them while you talk, and calls a person when you ask for one.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

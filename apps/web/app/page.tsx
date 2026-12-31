@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, Plus, Radio } from "lucide-react";
+import { ArrowUpRight, PhoneCall, Plus } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { useAuth } from "@/components/auth-provider";
 import { JoinCallPanel } from "@/components/join-call-panel";
 import { useLiveCalls } from "@/lib/use-live-calls";
-import { callerLabel, formatRelative, isMadeUpCaller } from "@/lib/format";
+import { callerLabel, callSummary, formatRelative, isMadeUpCaller } from "@/lib/format";
 import type { CallSummary } from "@/lib/types";
 
 export default function HomePage() {
@@ -26,29 +26,17 @@ function LiveOperationsView() {
   const recent = calls.filter((c) => c.status !== "active").slice(0, 5);
 
   return (
-    <div className="relative">
-      <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-8">
+    <div>
+      <div className="relative page">
         <header className="mb-10">
-          <div className="mb-2 flex items-center gap-2">
-            <span
-              className={`relative inline-flex h-2 w-2 rounded-full ${
-                active.length > 0
-                  ? "bg-accent-400 animate-pulse-glow"
-                  : "bg-ink-700"
-              }`}
-            />
-            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-ink-500">
-              {active.length > 0 ? "Live" : "Idle"}
-            </span>
-          </div>
-          <h1 className="text-3xl font-semibold tracking-tight text-ink-100">
+          <h1 className="page-title">
             {workspaces.length === 0
               ? "Welcome to VoiceOps."
               : active.length === 0
                 ? "Nothing on the line right now."
-                : `${active.length} active call${active.length === 1 ? "" : "s"}`}
+                : `${active.length} call${active.length === 1 ? "" : "s"} on the line`}
           </h1>
-          <p className="mt-2 max-w-xl text-sm text-ink-400">
+          <p className="mt-3 max-w-2xl leading-7 text-ink-400">
             {workspaces.length === 0
               ? "Create your first workspace to start configuring an agent and receiving calls."
               : "Running calls show up here as they happen. To try it alone, start a call in one tab and keep this page open in another."}
@@ -57,7 +45,7 @@ function LiveOperationsView() {
             <button
               type="button"
               onClick={openNewWorkspaceModal}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-300"
             >
               <Plus className="h-4 w-4" />
               Create your first workspace
@@ -77,14 +65,11 @@ function LiveOperationsView() {
           )}
         </section>
 
-        <section className="mb-12">
-          <SectionHeader title="Today" />
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Stat label="Calls" value={today.count.toString()} />
-            <Stat label="Avg duration" value={today.avgDurationLabel} />
-            <Stat label="Completed" value={today.completedCount.toString()} />
-          </div>
-        </section>
+        <dl className="mb-12 flex flex-wrap gap-x-8 gap-y-5 sm:gap-x-14">
+          <Stat label="calls today" value={today.count.toString()} />
+          <Stat label="finished" value={today.completedCount.toString()} />
+          <Stat label="average length" value={today.avgDurationLabel} />
+        </dl>
 
         <section>
           <SectionHeader
@@ -93,7 +78,7 @@ function LiveOperationsView() {
               recent.length > 0 ? (
                 <Link
                   href="/calls"
-                  className="group inline-flex items-center gap-1 text-xs text-ink-400 transition hover:text-accent-400"
+                  className="group inline-flex items-center gap-1 text-[13px] text-ink-400 transition hover:text-accent-400"
                 >
                   All calls
                   <ArrowUpRight className="h-3 w-3 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -102,34 +87,24 @@ function LiveOperationsView() {
             }
           />
           {recent.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-ink-800 px-4 py-8 text-center text-sm text-ink-500">
-              No completed calls yet. Start one on the Test call page.
+            <p className="rounded-xl bg-ink-900 px-4 py-8 text-center text-sm text-ink-500">
+              No completed calls yet. Start one on the Call Maya page.
             </p>
           ) : (
-            <ul className="overflow-hidden rounded-xl border border-ink-800">
-              {recent.map((c, idx) => (
+            <ul className="divide-y divide-ink-800 overflow-hidden rounded-2xl bg-white">
+              {recent.map((c) => (
                 <li key={c.id}>
                   <Link
                     href={`/calls?call=${c.id}`}
-                    className={`flex items-center justify-between gap-4 px-4 py-3 text-sm transition hover:bg-ink-900 ${
-                      idx > 0 ? "border-t border-ink-800/60" : ""
-                    }`}
+                    className="grid gap-x-6 gap-y-1 px-5 py-4 transition hover:bg-ink-950 sm:grid-cols-[210px_1fr_auto] sm:items-baseline"
                   >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotForStatus(c.status)}`}
-                      />
-                      <span className="truncate text-ink-200">{callerLabel(c)}</span>
-                      {c.summary && (
-                        <span className="hidden truncate text-xs text-ink-500 sm:inline">
-                          {c.summary}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex shrink-0 items-center gap-3 text-[11px] tabular-nums text-ink-500">
-                      <span>{formatDuration(c.duration_ms)}</span>
-                      <span>{formatRelative(c.started_at)}</span>
-                    </div>
+                    <span className="truncate font-semibold">{callerLabel(c)}</span>
+                    <span className="line-clamp-2 text-sm leading-5 text-ink-400 sm:line-clamp-1">
+                      {callSummary(c)}
+                    </span>
+                    <span className="text-sm tabular-nums text-ink-500">
+                      {formatDuration(c.duration_ms)}, {formatRelative(c.started_at)}
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -143,27 +118,18 @@ function LiveOperationsView() {
 
 function EmptyActive() {
   return (
-    <div className="grid place-items-center rounded-2xl border border-ink-800 bg-ink-900/30 px-6 py-16">
-      <Waveform />
-      <p className="mt-6 text-sm text-ink-400">Waiting for the next call.</p>
-      <p className="mt-1 text-xs text-ink-600">
-        Active calls appear here in real time.
-      </p>
-    </div>
-  );
-}
-
-function Waveform() {
-  const bars = [10, 22, 14, 32, 18, 40, 24, 50, 18, 36, 14, 26, 10];
-  return (
-    <div className="flex h-14 items-center gap-1.5">
-      {bars.map((h, i) => (
-        <span
-          key={i}
-          className="w-1 rounded-full bg-ink-700"
-          style={{ height: `${h}px` }}
-        />
-      ))}
+    <div className="on-desk flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-desk p-7 text-white sm:p-9">
+      <div>
+        <p className="text-2xl font-bold tracking-tight">Waiting for the next call.</p>
+        <p className="mt-1 text-desk-soft">It shows up here the moment Maya picks up.</p>
+      </div>
+      <Link
+        href="/call"
+        className="flex items-center gap-2.5 rounded-full bg-white px-6 py-3.5 font-bold text-accent-400 transition hover:bg-desk-soft"
+      >
+        <PhoneCall className="h-5 w-5" />
+        Call Maya
+      </Link>
     </div>
   );
 }
@@ -177,7 +143,7 @@ function SectionHeader({
 }) {
   return (
     <div className="mb-3 flex items-center justify-between">
-      <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-ink-500">
+      <h2 className="text-xl font-bold tracking-tight">
         {title}
       </h2>
       {trailing}
@@ -187,13 +153,9 @@ function SectionHeader({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-ink-800 bg-ink-900/30 p-4">
-      <div className="text-[10px] font-medium uppercase tracking-wider text-ink-500">
-        {label}
-      </div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums text-ink-100">
-        {value}
-      </div>
+    <div className="flex flex-col-reverse">
+      <dt className="text-ink-400">{label}</dt>
+      <dd className="text-4xl font-bold tabular-nums tracking-tight">{value}</dd>
     </div>
   );
 }
@@ -210,19 +172,6 @@ function todayCalls(all: CallSummary[]) {
     completedCount: completed.length,
     avgDurationLabel: completed.length === 0 ? "—" : formatDuration(avgMs),
   };
-}
-
-function dotForStatus(status: CallSummary["status"]): string {
-  switch (status) {
-    case "active":
-      return "bg-accent-400";
-    case "completed":
-      return "bg-emerald-500";
-    case "escalated":
-      return "bg-violet-500";
-    case "failed":
-      return "bg-rose-500";
-  }
 }
 
 function formatDuration(ms: number | null | undefined): string {

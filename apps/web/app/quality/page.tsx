@@ -70,22 +70,32 @@ function QualityView() {
   const passed = checks.filter((check) => check.passed).length;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-16 pt-8 sm:px-8">
+    <div className="page">
       <header className="mb-8 flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink-100">Quality</h1>
-          <p className="mt-1 max-w-xl text-sm text-ink-400">
+          <h1 className="page-title">Quality</h1>
+          <p className="mt-3 max-w-2xl leading-7 text-ink-400">
             Made-up callers talk to the receptionist in text, and every call gets a score. They
             book in a separate practice hotel, so your real bookings never change.
           </p>
         </div>
         {checks.length > 0 && (
-          <p className="text-sm text-ink-400">
-            <span className="text-2xl font-semibold tabular-nums text-ink-100">
-              {passed} of {checks.length}
-            </span>{" "}
-            checks passed
-          </p>
+          <div>
+            <p className="text-ink-400">
+              <span className="display mr-1 text-5xl tabular-nums text-ink-100">
+                {passed} of {checks.length}
+              </span>{" "}
+              checks passed
+            </p>
+            <ul aria-hidden className="mt-3 flex flex-wrap gap-1">
+              {checks.map((check, i) => (
+                <li
+                  key={i}
+                  className={`h-3 w-3 rotate-45 rounded-[3px] ${check.passed ? "bg-fob-4" : "bg-fob-3"}`}
+                />
+              ))}
+            </ul>
+          </div>
         )}
       </header>
 
@@ -98,7 +108,7 @@ function QualityView() {
       {scenarios === null ? (
         <p className="text-sm text-ink-500">Loading...</p>
       ) : (
-        <ul className="divide-y divide-ink-800 rounded-2xl border border-ink-800 bg-white">
+        <ul className="divide-y divide-ink-800 rounded-2xl bg-white">
           {scenarios.map((scenario) => (
             <ScenarioRow
               key={scenario.key}
@@ -129,55 +139,53 @@ function ScenarioRow({
   const isRunning = run?.status === "running";
 
   return (
-    <li className="p-5">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h2 className="text-base font-medium text-ink-100">{scenario.title}</h2>
-          <p className="mt-0.5 text-sm text-ink-400">{scenario.about}</p>
-        </div>
+    <li className="grid gap-x-12 gap-y-5 p-5 sm:p-7 lg:grid-cols-[300px_1fr]">
+      <div>
+        <h2 className="text-lg font-bold tracking-tight">{scenario.title}</h2>
+        <p className="mt-1 leading-6 text-ink-400">{scenario.about}</p>
         <button
           type="button"
           onClick={onStart}
           disabled={disabled}
           aria-label={`Start the caller: ${scenario.title}`}
-          className="flex shrink-0 items-center gap-1.5 rounded-lg border border-ink-800 px-3 py-2 text-sm text-ink-300 transition hover:bg-ink-900 disabled:opacity-50"
+          className="mt-4 flex h-10 items-center gap-2 rounded-full bg-accent-400 px-4 text-sm font-semibold text-white transition hover:bg-accent-300 disabled:bg-ink-900 disabled:text-ink-500"
         >
           <Play className="h-3.5 w-3.5" />
-          {isRunning ? "On the line" : "Start"}
+          {isRunning ? "On the line" : "Start the caller"}
         </button>
       </div>
 
-      {isRunning && workspaceId !== null && (
-        <RunningCall workspaceId={workspaceId} title={scenario.title} />
-      )}
-      {run?.status === "failed" && (
-        <p className="mt-4 text-sm text-amber-800">
-          The last call did not finish, so it has no score. Start it again.
-        </p>
-      )}
-      {run?.status === "done" && (
-        <>
-          <ul className="mt-4 space-y-2">
-            {run.checks.map((check) => (
-              <CheckRow key={check.name} check={check} />
-            ))}
-          </ul>
-          <p className="mt-3 text-xs text-ink-500">
-            {formatRelative(run.created_at)}
-            {run.call_id !== null && (
-              <>
-                {" · "}
+      <div>
+        {!run && <p className="text-ink-500">This caller has not called yet.</p>}
+        {isRunning && workspaceId !== null && (
+          <RunningCall workspaceId={workspaceId} title={scenario.title} />
+        )}
+        {run?.status === "failed" && (
+          <p className="text-amber-800">
+            The last call did not finish, so it has no score. Start it again.
+          </p>
+        )}
+        {run?.status === "done" && (
+          <>
+            <ul className="space-y-3">
+              {run.checks.map((check) => (
+                <CheckRow key={check.name} check={check} />
+              ))}
+            </ul>
+            <p className="mt-4 flex gap-4 text-sm text-ink-500">
+              {run.call_id !== null && (
                 <Link
                   href={`/calls?call=${run.call_id}`}
-                  className="font-medium text-accent-400 underline-offset-2 hover:underline"
+                  className="font-semibold text-accent-400 underline-offset-4 hover:underline"
                 >
                   Read the call
                 </Link>
-              </>
-            )}
-          </p>
-        </>
-      )}
+              )}
+              {formatRelative(run.created_at)}
+            </p>
+          </>
+        )}
+      </div>
     </li>
   );
 }
@@ -185,15 +193,15 @@ function ScenarioRow({
 function CheckRow({ check }: { check: QualityCheck }) {
   const Icon = check.passed ? Check : X;
   return (
-    <li className="flex gap-2.5 text-sm">
+    <li className="flex gap-3 leading-6">
       <Icon
         aria-label={check.passed ? "Passed" : "Not passed"}
-        className={`mt-0.5 h-4 w-4 shrink-0 ${check.passed ? "text-accent-400" : "text-rose-700"}`}
+        className={`mt-1 h-4 w-4 shrink-0 ${check.passed ? "text-emerald-700" : "text-rose-700"}`}
       />
       <span className="min-w-0">
         <span className="text-ink-200">{check.name}</span>
         {check.reason && (
-          <span className="block text-xs leading-5 text-ink-500">AI judge: {check.reason}</span>
+          <span className="block text-sm leading-5 text-ink-500">AI judge: {check.reason}</span>
         )}
       </span>
     </li>
@@ -204,7 +212,7 @@ function RunningCall({ workspaceId, title }: { workspaceId: number; title: strin
   const calls = useLiveCalls(workspaceId);
   const call = calls.find((c) => c.status === "active" && c.caller_identity.endsWith(title));
   return (
-    <p className="mt-4 text-sm text-ink-400" aria-live="polite">
+    <p className="leading-6 text-ink-400" aria-live="polite">
       The caller is on the line. This takes about a minute.{" "}
       {call && (
         <Link

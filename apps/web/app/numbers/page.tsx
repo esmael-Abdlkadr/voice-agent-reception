@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
+import { EmptyPage } from "@/components/empty-page";
 import { useAuth } from "@/components/auth-provider";
 import { GuestNote } from "@/components/guest-note";
 import { ReadOnlyBanner } from "@/components/read-only-banner";
@@ -54,7 +55,7 @@ function NumbersView() {
 
   if (currentWorkspaceId === null) {
     return (
-      <EmptyShell
+      <EmptyPage
         title={workspaces.length === 0 ? "No workspaces yet" : "No workspace selected"}
         body={
           workspaces.length === 0
@@ -66,7 +67,7 @@ function NumbersView() {
             <button
               type="button"
               onClick={openNewWorkspaceModal}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-300"
             >
               <Plus className="h-4 w-4" />
               Create workspace
@@ -113,13 +114,13 @@ function NumbersView() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-16 pt-8 sm:px-8">
+    <div className="page">
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink-100">
+          <h1 className="page-title">
             Numbers
           </h1>
-          <p className="mt-1 max-w-xl text-sm text-ink-400">
+          <p className="mt-3 max-w-2xl leading-7 text-ink-400">
             Phone numbers that route to this workspace&apos;s agents. Each incoming
             call is answered by the agent you assign here.
           </p>
@@ -146,7 +147,7 @@ function NumbersView() {
 
       <GuestNote>
         In your own copy you can connect real phone numbers here. This is switched off in the
-        public demo, so use Test call to talk to the agent.
+        public demo, so use Call Maya to talk to her.
       </GuestNote>
 
       {adding && (
@@ -164,7 +165,7 @@ function NumbersView() {
       {numbers === null ? (
         <p className="text-sm text-ink-500">Loading...</p>
       ) : numbers.length === 0 && !adding ? (
-        <div className="grid place-items-center rounded-2xl border border-dashed border-ink-800 px-6 py-16 text-center">
+        <div className="grid place-items-center rounded-2xl bg-ink-900 px-6 py-16 text-center">
           <Phone className="mb-3 h-6 w-6 text-ink-600" />
           <h2 className="text-base font-medium text-ink-200">No numbers yet</h2>
           <p className="mt-1 max-w-md text-sm text-ink-500">
@@ -175,7 +176,7 @@ function NumbersView() {
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300"
+            className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-300"
           >
             <Plus className="h-4 w-4" />
             Add your first number
@@ -189,7 +190,7 @@ function NumbersView() {
             return (
               <li
                 key={num.id}
-                className="flex items-center gap-4 rounded-xl border border-ink-800 bg-ink-900/30 px-4 py-3.5"
+                className="flex items-center gap-4 rounded-xl border border-ink-800 bg-white px-4 py-3.5"
               >
                 <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-ink-800 text-accent-400">
                   <Phone className="h-4 w-4" />
@@ -198,12 +199,12 @@ function NumbersView() {
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-sm text-ink-100">{num.e164}</span>
                     {!num.is_active && (
-                      <span className="rounded bg-ink-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-ink-500">
+                      <span className="rounded bg-ink-800 px-1.5 py-0.5 text-[13px] capitalize text-ink-500">
                         inactive
                       </span>
                     )}
                   </div>
-                  <div className="truncate text-[11px] text-ink-500">
+                  <div className="truncate text-[13px] text-ink-500">
                     {num.label || "—"} · {num.provider}
                   </div>
                 </div>
@@ -215,7 +216,7 @@ function NumbersView() {
                     onChange={(e) =>
                       setAgent(num, e.target.value ? Number(e.target.value) : null)
                     }
-                    className="rounded-lg border border-ink-800 bg-ink-950 px-2.5 py-1.5 text-xs text-ink-100 outline-none focus:border-accent-400/60"
+                    className="rounded-lg border border-ink-700 bg-white px-2.5 py-1.5 text-[13px] text-ink-100 outline-none focus:border-accent-400/60"
                   >
                     <option value="" className="bg-ink-900">
                       Auto (first active)
@@ -231,7 +232,7 @@ function NumbersView() {
                 <button
                   type="button"
                   onClick={() => toggleActive(num)}
-                  className="rounded-lg border border-ink-800 px-2.5 py-1.5 text-xs text-ink-300 transition hover:bg-ink-800"
+                  className="rounded-lg border border-ink-800 px-2.5 py-1.5 text-[13px] text-ink-300 transition hover:bg-ink-800"
                 >
                   {num.is_active ? "Disable" : "Enable"}
                 </button>
@@ -291,7 +292,7 @@ function AddNumberForm({
   return (
     <form
       onSubmit={submit}
-      className="mb-5 rounded-xl border border-ink-800 bg-ink-900/40 p-5"
+      className="mb-5 rounded-xl border border-ink-800 bg-white p-5"
     >
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-sm font-medium text-ink-100">Add a phone number</h2>
@@ -305,7 +306,7 @@ function AddNumberForm({
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="sm:col-span-1">
-          <label className="block text-[11px] font-medium uppercase tracking-wider text-ink-500">
+          <label className="block text-sm font-medium text-ink-500">
             Number (E.164)
           </label>
           <input
@@ -314,11 +315,11 @@ function AddNumberForm({
             value={e164}
             onChange={(e) => setE164(e.target.value)}
             placeholder="+19859996931"
-            className="mt-2 w-full rounded-lg border border-ink-800 bg-ink-950 px-3 py-2 text-sm font-mono text-ink-100 placeholder:text-ink-600 outline-none focus:border-accent-400/60 focus:shadow-glow"
+            className="mt-2 w-full rounded-lg border border-ink-700 bg-white px-3 py-2 text-sm font-mono text-ink-100 placeholder:text-ink-600 outline-none focus:border-accent-400/60 focus:shadow-glow"
           />
         </div>
         <div className="sm:col-span-1">
-          <label className="block text-[11px] font-medium uppercase tracking-wider text-ink-500">
+          <label className="block text-sm font-medium text-ink-500">
             Label
           </label>
           <input
@@ -326,17 +327,17 @@ function AddNumberForm({
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             placeholder="Main line"
-            className="mt-2 w-full rounded-lg border border-ink-800 bg-ink-950 px-3 py-2 text-sm text-ink-100 placeholder:text-ink-600 outline-none focus:border-accent-400/60 focus:shadow-glow"
+            className="mt-2 w-full rounded-lg border border-ink-700 bg-white px-3 py-2 text-sm text-ink-100 placeholder:text-ink-600 outline-none focus:border-accent-400/60 focus:shadow-glow"
           />
         </div>
         <div className="sm:col-span-1">
-          <label className="block text-[11px] font-medium uppercase tracking-wider text-ink-500">
+          <label className="block text-sm font-medium text-ink-500">
             Answering agent
           </label>
           <select
             value={agentId}
             onChange={(e) => setAgentId(e.target.value)}
-            className="mt-2 w-full rounded-lg border border-ink-800 bg-ink-950 px-3 py-2 text-sm text-ink-100 outline-none focus:border-accent-400/60"
+            className="mt-2 w-full rounded-lg border border-ink-700 bg-white px-3 py-2 text-sm text-ink-100 outline-none focus:border-accent-400/60"
           >
             <option value="" className="bg-ink-900">
               Auto (first active)
@@ -350,7 +351,7 @@ function AddNumberForm({
         </div>
       </div>
       {error && (
-        <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-700">
+        <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[13px] text-rose-700">
           {error}
         </p>
       )}
@@ -365,7 +366,7 @@ function AddNumberForm({
         <button
           type="submit"
           disabled={submitting || !e164.trim()}
-          className="rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300 disabled:opacity-50"
+          className="rounded-lg bg-accent-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-300 disabled:opacity-50"
         >
           {submitting ? "Adding..." : "Add number"}
         </button>
@@ -376,8 +377,8 @@ function AddNumberForm({
 
 function SetupHint() {
   return (
-    <div className="mt-8 rounded-2xl border border-ink-800 bg-ink-900/30 p-6">
-      <h2 className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-500">
+    <div className="mt-8 rounded-2xl border border-ink-800 bg-white p-6">
+      <h2 className="mb-1 text-sm font-medium text-ink-500">
         How routing works
       </h2>
       <ol className="mt-3 space-y-2 text-sm text-ink-400">
@@ -397,27 +398,6 @@ function SetupHint() {
           and the call appears live under Calls.
         </li>
       </ol>
-    </div>
-  );
-}
-
-function EmptyShell({
-  title,
-  body,
-  cta,
-}: {
-  title: string;
-  body: string;
-  cta?: React.ReactNode;
-}) {
-  return (
-    <div className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-8">
-      <div className="grid place-items-center rounded-2xl border border-ink-800 bg-ink-900/30 py-20 text-center">
-        <Phone className="mb-3 h-6 w-6 text-ink-600" />
-        <h2 className="text-base font-medium text-ink-200">{title}</h2>
-        {body && <p className="mt-1 max-w-sm text-sm text-ink-500">{body}</p>}
-        {cta}
-      </div>
     </div>
   );
 }

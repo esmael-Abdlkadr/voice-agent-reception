@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BedDouble, CalendarDays, Pencil, Phone, Plus, User, Users } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
+import { EmptyPage } from "@/components/empty-page";
 import { useAuth } from "@/components/auth-provider";
 import { ReadOnlyBanner } from "@/components/read-only-banner";
+import { RoomTag } from "@/components/key-rack";
 import { RoomBoard } from "@/components/room-board";
 import { RoomsEditor } from "@/components/rooms-editor";
 import { api } from "@/lib/api";
+import { formatDay, nightsBetween } from "@/lib/rooms";
 import type { Reservation } from "@/lib/types";
 import { useRoomBoard } from "@/lib/use-room-board";
 
@@ -42,11 +45,14 @@ function ReservationsView() {
     reload();
   }, [reload]);
 
-  const { board, changed, reload: reloadBoard } = useRoomBoard(currentWorkspaceId, reload);
+  const { board, changed, reload: reloadBoard } = useRoomBoard(
+    currentWorkspaceId,
+    (event) => event.type === "reservation" && reload()
+  );
 
   if (currentWorkspaceId === null) {
     return (
-      <EmptyShell
+      <EmptyPage
         title={workspaces.length === 0 ? "No workspaces yet" : "No workspace selected"}
         body={
           workspaces.length === 0
@@ -58,7 +64,7 @@ function ReservationsView() {
             <button
               type="button"
               onClick={openNewWorkspaceModal}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-300"
             >
               <Plus className="h-4 w-4" />
               Create workspace
@@ -85,19 +91,17 @@ function ReservationsView() {
   const other = (items ?? []).filter(
     (r) => r.status === "cancelled" || new Date(r.check_out).getTime() < now
   );
-  const active = [...requested, ...confirmed].filter(
-    (r) => new Date(r.check_out).getTime() >= now
-  );
+  const upcoming = confirmed.filter((r) => new Date(r.check_out).getTime() >= now);
+  const roomNames = board?.rooms.map((room) => room.name) ?? [];
 
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-16 pt-8 sm:px-8">
+    <div className="page">
       <header className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink-100">
+        <h1 className="page-title">
           Reservations
         </h1>
-        <p className="mt-1 max-w-xl text-sm text-ink-400">
-          Rooms the receptionist booked on calls, and what is still free. This page
-          updates by itself while a call is running.
+        <p className="mt-3 max-w-2xl leading-7 text-ink-400">
+          What Maya booked, and what is still free. This page changes by itself during a call.
         </p>
       </header>
 
@@ -112,12 +116,12 @@ function ReservationsView() {
       {board && (
         <section className="mb-10">
           <div className="mb-3 flex items-center justify-between gap-4">
-            <h2 className="text-sm font-medium text-ink-200">Next two weeks</h2>
+            <h2 className="text-xl font-bold tracking-tight">Free rooms, next two weeks</h2>
             {canEdit && !editingRooms && (
               <button
                 type="button"
                 onClick={() => setEditingRooms(true)}
-                className="flex items-center gap-1.5 rounded-lg border border-ink-800 px-2.5 py-1.5 text-xs text-ink-300 transition hover:bg-ink-900"
+                className="flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-accent-400 transition hover:bg-ink-900"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 Edit rooms
@@ -134,7 +138,7 @@ function ReservationsView() {
           ) : board.rooms.length > 0 ? (
             <RoomBoard board={board} changed={changed} />
           ) : (
-            <p className="rounded-2xl border border-dashed border-ink-800 px-6 py-8 text-center text-sm text-ink-400">
+            <p className="rounded-2xl bg-ink-900 px-6 py-8 text-center text-sm text-ink-400">
               Add your room types, and the receptionist can check free rooms and book them. Until
               then it only writes down requests.
             </p>
@@ -143,175 +147,109 @@ function ReservationsView() {
       )}
 
       {requested.length > 0 && (
-        <section className="mb-8">
-          <h2 className="mb-3 text-sm font-medium text-amber-800">
-            Awaiting confirmation · {requested.length}
+        <section className="mb-10">
+          <h2 className="mb-4 text-xl font-bold tracking-tight">
+            Waiting for your yes ({requested.length})
           </h2>
-          <ul className="space-y-2">
-            {requested.map((r) => (
-              <ResRow
-                key={r.id}
-                r={r}
-                onConfirm={canEdit ? () => setStatus(r, "confirmed") : undefined}
-                onCancel={canEdit ? () => setStatus(r, "cancelled") : undefined}
-              />
-            ))}
-          </ul>
+          <ReservationTable
+            items={requested}
+            rooms={roomNames}
+            onStatus={canEdit ? setStatus : undefined}
+          />
         </section>
       )}
 
-      <section className="mb-8">
-        <h2 className="mb-3 text-sm font-medium text-ink-200">
-          Confirmed · {confirmed.filter((r) => new Date(r.check_out).getTime() >= now).length}
-        </h2>
+      <section className="mb-10">
+        <h2 className="mb-4 text-xl font-bold tracking-tight">Coming up ({upcoming.length})</h2>
         {items === null ? (
-          <p className="text-sm text-ink-500">Loading...</p>
-        ) : active.filter((r) => r.status === "confirmed").length === 0 ? (
-          <div className="grid place-items-center rounded-2xl border border-dashed border-ink-800 px-6 py-12 text-center">
-            <BedDouble className="mb-2 h-5 w-5 text-ink-600" />
-            <p className="text-sm text-ink-300">No confirmed reservations</p>
-            <p className="mt-1 text-xs text-ink-500">
-              Rooms the receptionist books appear here.
-            </p>
-          </div>
+          <p className="text-ink-500">Loading...</p>
+        ) : upcoming.length === 0 ? (
+          <p className="rounded-2xl bg-ink-900 px-6 py-10 text-center text-ink-400">
+            No bookings yet. A room Maya books on a call appears here.
+          </p>
         ) : (
-          <ul className="space-y-2">
-            {confirmed
-              .filter((r) => new Date(r.check_out).getTime() >= now)
-              .map((r) => (
-                <ResRow
-                  key={r.id}
-                  r={r}
-                  onCancel={canEdit ? () => setStatus(r, "cancelled") : undefined}
-                />
-              ))}
-          </ul>
+          <ReservationTable
+            items={upcoming}
+            rooms={roomNames}
+            onStatus={canEdit ? setStatus : undefined}
+          />
         )}
       </section>
 
       {other.length > 0 && (
         <section>
-          <h2 className="mb-3 text-sm font-medium text-ink-200">
-            Past and cancelled · {other.length}
+          <h2 className="mb-4 text-xl font-bold tracking-tight">
+            Past and cancelled ({other.length})
           </h2>
-          <ul className="space-y-2 opacity-60">
-            {other.slice(0, 20).map((r) => (
-              <ResRow key={r.id} r={r} />
-            ))}
-          </ul>
+          <ReservationTable items={other.slice(0, 20)} rooms={roomNames} />
         </section>
       )}
     </div>
   );
 }
 
-function nights(checkIn: string, checkOut: string): number {
-  const a = new Date(checkIn).getTime();
-  const b = new Date(checkOut).getTime();
-  return Math.max(1, Math.round((b - a) / 86_400_000));
-}
-
-function fmtDate(s: string): string {
-  return new Date(s + "T00:00:00").toLocaleDateString([], {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
-}
-
-function ResRow({
-  r,
-  onConfirm,
-  onCancel,
+function ReservationTable({
+  items,
+  rooms,
+  onStatus,
 }: {
-  r: Reservation;
-  onConfirm?: () => void;
-  onCancel?: () => void;
+  items: Reservation[];
+  rooms: string[];
+  onStatus?: (reservation: Reservation, status: "confirmed" | "cancelled") => void;
 }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-ink-800 bg-ink-900/30 px-4 py-3">
-      <div className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg bg-ink-800 text-accent-400 sm:grid">
-        <BedDouble className="h-4 w-4" />
-      </div>
-      <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
-        <div className="flex flex-wrap items-center gap-x-2 text-sm text-ink-100">
-          <User className="h-3.5 w-3.5 text-ink-500" />
-          {r.guest_name}
-          {r.room_type && <span className="text-ink-500">· {r.room_type}</span>}
-        </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-ink-500">
-          <span className="flex items-center gap-1">
-            <CalendarDays className="h-3 w-3" />
-            {fmtDate(r.check_in)} → {fmtDate(r.check_out)} ({nights(r.check_in, r.check_out)}n)
-          </span>
-          <span className="flex items-center gap-1">
-            <Users className="h-3 w-3" />
-            {r.num_guests}
-          </span>
-          {r.guest_phone && (
-            <span className="flex items-center gap-1 font-mono">
-              <Phone className="h-3 w-3" />
-              {r.guest_phone}
-            </span>
-          )}
-          {r.notes && <span className="italic">“{r.notes}”</span>}
-        </div>
-      </div>
-      <StatusPill status={r.status} />
-      {onConfirm && (
-        <button
-          type="button"
-          onClick={onConfirm}
-          className="rounded-lg border border-emerald-500/30 px-2.5 py-1.5 text-xs text-emerald-700 transition hover:bg-emerald-500/10"
-        >
-          Confirm
-        </button>
-      )}
-      {onCancel && (
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-lg border border-ink-800 px-2.5 py-1.5 text-xs text-ink-300 transition hover:border-rose-500/40 hover:text-rose-700"
-        >
-          Cancel
-        </button>
-      )}
-    </li>
-  );
-}
-
-function StatusPill({ status }: { status: string }) {
-  const styles: Record<string, string> = {
-    requested: "bg-amber-500/10 text-amber-800 border-amber-500/30",
-    confirmed: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
-    cancelled: "bg-rose-500/10 text-rose-700 border-rose-500/30",
-  };
-  return (
-    <span
-      className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${styles[status] ?? styles.requested}`}
-    >
-      {status}
-    </span>
-  );
-}
-
-function EmptyShell({
-  title,
-  body,
-  cta,
-}: {
-  title: string;
-  body: string;
-  cta?: React.ReactNode;
-}) {
-  return (
-    <div className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-8">
-      <div className="grid place-items-center rounded-2xl border border-ink-800 bg-ink-900/30 py-20 text-center">
-        <BedDouble className="mb-3 h-6 w-6 text-ink-600" />
-        <h2 className="text-base font-medium text-ink-200">{title}</h2>
-        {body && <p className="mt-1 max-w-sm text-sm text-ink-500">{body}</p>}
-        {cta}
-      </div>
-    </div>
+    <ul className="divide-y divide-ink-800 rounded-2xl bg-white">
+      {items.map((r) => {
+        const nights = nightsBetween(r.check_in, r.check_out);
+        return (
+          <li
+            key={r.id}
+            className="grid items-center gap-x-6 gap-y-2 px-5 py-4 lg:grid-cols-[1.2fr_1.2fr_1.5fr_auto]"
+          >
+            <div className="min-w-0">
+              <p className="truncate font-semibold">{r.guest_name}</p>
+              <p className="text-sm text-ink-500">
+                {r.num_guests === 1 ? "1 person" : `${r.num_guests} people`}
+                {r.guest_phone && `, ${r.guest_phone}`}
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <RoomTag name={r.room_type || "?"} index={rooms.indexOf(r.room_type)} />
+              <span>{r.room_type || "Any room"}</span>
+            </div>
+            <div className="min-w-0">
+              <p className="tabular-nums">
+                {formatDay(r.check_in)} to {formatDay(r.check_out)}
+                <span className="text-ink-500">, {nights === 1 ? "1 night" : `${nights} nights`}</span>
+              </p>
+              {r.notes && <p className="text-sm text-ink-500">{r.notes}</p>}
+            </div>
+            <div className="-ml-3 flex items-center gap-2 lg:ml-0 lg:min-w-24 lg:justify-end">
+              {r.status === "cancelled" && (
+                <span className="ml-3 text-sm font-medium text-ink-500">Cancelled</span>
+              )}
+              {onStatus && r.status === "requested" && (
+                <button
+                  type="button"
+                  onClick={() => onStatus(r, "confirmed")}
+                  className="ml-3 h-10 rounded-lg bg-accent-400 px-4 text-sm font-semibold text-white transition hover:bg-accent-300"
+                >
+                  Confirm
+                </button>
+              )}
+              {onStatus && r.status !== "cancelled" && (
+                <button
+                  type="button"
+                  onClick={() => onStatus(r, "cancelled")}
+                  className="h-10 rounded-lg px-3 text-sm font-medium text-ink-400 transition hover:bg-rose-500/10 hover:text-rose-700"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

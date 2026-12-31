@@ -12,6 +12,7 @@ import {
   Upload,
 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
+import { EmptyPage } from "@/components/empty-page";
 import { useAuth } from "@/components/auth-provider";
 import { ReadOnlyBanner } from "@/components/read-only-banner";
 import { api } from "@/lib/api";
@@ -62,7 +63,7 @@ function KnowledgeView() {
 
   if (currentWorkspaceId === null) {
     return (
-      <EmptyShell
+      <EmptyPage
         title={workspaces.length === 0 ? "No workspaces yet" : "No workspace selected"}
         body={
           workspaces.length === 0
@@ -74,7 +75,7 @@ function KnowledgeView() {
             <button
               type="button"
               onClick={openNewWorkspaceModal}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-300"
             >
               <Plus className="h-4 w-4" />
               Create workspace
@@ -118,13 +119,13 @@ function KnowledgeView() {
   const selected = docs?.find((d) => d.id === selectedId) ?? null;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-8">
+    <div className="page">
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink-100">
+          <h1 className="page-title">
             Knowledge
           </h1>
-          <p className="mt-1 max-w-xl text-sm text-ink-400">
+          <p className="mt-3 max-w-2xl leading-7 text-ink-400">
             Upload the docs your agent should know. Every answer about the
             company comes from these files.
           </p>
@@ -142,7 +143,7 @@ function KnowledgeView() {
               type="button"
               onClick={() => inputRef.current?.click()}
               disabled={uploading}
-              className="flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300 disabled:opacity-60"
+              className="flex items-center gap-1.5 rounded-lg bg-accent-400 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-300 disabled:opacity-60"
             >
               {uploading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -168,10 +169,10 @@ function KnowledgeView() {
           {docs === null ? (
             <p className="px-3 py-2 text-sm text-ink-500">Loading...</p>
           ) : docs.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-ink-800 p-8 text-center">
+            <div className="rounded-2xl bg-ink-900 p-8 text-center">
               <BookOpen className="mx-auto mb-2 h-5 w-5 text-ink-600" />
               <p className="text-sm text-ink-300">No documents yet.</p>
-              <p className="mt-1 text-xs text-ink-500">
+              <p className="mt-1 text-[13px] text-ink-500">
                 Upload a .txt, .md, or .pdf to get started.
               </p>
             </div>
@@ -184,7 +185,7 @@ function KnowledgeView() {
                 className={`flex w-full items-start gap-2.5 rounded-lg border px-3 py-3 text-left transition ${
                   selectedId === doc.id
                     ? "border-accent-400/40 bg-accent-400/[0.06]"
-                    : "border-ink-800 bg-ink-900/30 hover:border-ink-700 hover:bg-ink-900"
+                    : "border-ink-800 bg-white hover:border-ink-700 hover:bg-ink-900"
                 }`}
               >
                 <StatusIcon status={doc.status} />
@@ -192,7 +193,7 @@ function KnowledgeView() {
                   <div className="truncate text-sm font-medium text-ink-100">
                     {doc.filename}
                   </div>
-                  <div className="truncate text-[11px] text-ink-500">
+                  <div className="truncate text-[13px] text-ink-500">
                     {formatBytes(doc.size_bytes)} ·{" "}
                     {doc.status === "ready"
                       ? `${doc.chunk_count} chunks`
@@ -204,7 +205,7 @@ function KnowledgeView() {
           )}
         </aside>
 
-        <section className="rounded-2xl border border-ink-800 bg-ink-900/30">
+        <section className="rounded-2xl border border-ink-800 bg-white">
           {selected ? (
             <DocDetail
               doc={selected}
@@ -261,7 +262,7 @@ function DocDetail({
           <h2 className="truncate text-base font-medium text-ink-100">
             {doc.filename}
           </h2>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-500">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-500">
             <StatusBadge status={doc.status} />
             <span>{formatBytes(doc.size_bytes)}</span>
             <span>{doc.chunk_count} chunks</span>
@@ -271,7 +272,7 @@ function DocDetail({
         <button
           type="button"
           onClick={() => onDelete(doc)}
-          className="flex items-center gap-1.5 rounded-lg border border-rose-500/30 px-3 py-1.5 text-xs text-rose-700 transition hover:bg-rose-500/10"
+          className="flex items-center gap-1.5 rounded-lg border border-rose-500/30 px-3 py-1.5 text-[13px] text-rose-700 transition hover:bg-rose-500/10"
         >
           <Trash2 className="h-3.5 w-3.5" />
           Delete
@@ -279,10 +280,10 @@ function DocDetail({
       </div>
 
       <div className="p-6">
-        <h3 className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-ink-500">
+        <h3 className="mb-1.5 text-sm font-medium text-ink-500">
           Search test
         </h3>
-        <p className="mb-3 text-xs text-ink-500">
+        <p className="mb-3 text-[13px] text-ink-500">
           Try a question your agent might be asked. Runs across all docs in this
           workspace.
         </p>
@@ -293,12 +294,12 @@ function DocDetail({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="e.g. Is breakfast included?"
             disabled={doc.status !== "ready"}
-            className="flex-1 rounded-lg border border-ink-800 bg-ink-950 px-3 py-2 text-sm text-ink-100 placeholder:text-ink-600 outline-none transition focus:border-accent-400/60 focus:shadow-glow disabled:opacity-50"
+            className="flex-1 rounded-lg border border-ink-700 bg-white px-3 py-2 text-sm text-ink-100 placeholder:text-ink-600 outline-none transition focus:border-accent-400/60 focus:shadow-glow disabled:opacity-50"
           />
           <button
             type="submit"
             disabled={!query.trim() || searching || doc.status !== "ready"}
-            className="flex items-center gap-1.5 rounded-lg bg-accent-400 px-3 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300 disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-lg bg-accent-400 px-3 py-2 text-sm font-medium text-white transition hover:bg-accent-300 disabled:opacity-50"
           >
             {searching ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -309,7 +310,7 @@ function DocDetail({
           </button>
         </form>
         {doc.status !== "ready" && (
-          <p className="mt-2 text-xs text-amber-800">
+          <p className="mt-2 text-[13px] text-amber-800">
             {doc.status === "processing"
               ? "Embeddings still processing. Search activates once ready (first upload also downloads the local embedding model)."
               : "This document failed to process. Try re-uploading."}
@@ -328,9 +329,9 @@ function DocDetail({
               hits.map((hit, idx) => (
                 <article
                   key={`${hit.doc_id}-${hit.chunk_idx}`}
-                  className="rounded-lg border border-ink-800 bg-ink-950/60 p-3"
+                  className="rounded-lg border border-ink-700 bg-white/60 p-3"
                 >
-                  <header className="mb-1.5 flex items-center justify-between text-[11px] text-ink-500">
+                  <header className="mb-1.5 flex items-center justify-between text-[13px] text-ink-500">
                     <span className="font-mono text-ink-300">
                       #{idx + 1} · {hit.filename} (chunk {hit.chunk_idx})
                     </span>
@@ -367,31 +368,10 @@ function StatusBadge({ status }: { status: KnowledgeStatus }) {
   };
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${styles[status]}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-sm font-medium ${styles[status]}`}
     >
       {status}
     </span>
-  );
-}
-
-function EmptyShell({
-  title,
-  body,
-  cta,
-}: {
-  title: string;
-  body: string;
-  cta?: React.ReactNode;
-}) {
-  return (
-    <div className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-8">
-      <div className="grid place-items-center rounded-2xl border border-ink-800 bg-ink-900/30 py-20 text-center">
-        <BookOpen className="mb-3 h-6 w-6 text-ink-600" />
-        <h2 className="text-base font-medium text-ink-200">{title}</h2>
-        {body && <p className="mt-1 max-w-sm text-sm text-ink-500">{body}</p>}
-        {cta}
-      </div>
-    </div>
   );
 }
 
