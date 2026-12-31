@@ -46,11 +46,12 @@ def _can_see(user: User, roles: dict[int, str], workspace_id: int, owner_id: int
 
 def _current_user_from_token(
     token: str = Query(..., description="Bearer token (EventSource can't send headers)"),
-    session: Session = Depends(get_session),
+    session: Session = Depends(get_session, scope="function"),
 ) -> User:
     """Re-implements the bearer-token check using a query param token. We
     can't reuse auth_service.current_user because that requires an
-    Authorization header that EventSource never sends."""
+    Authorization header that EventSource never sends. The session closes before the stream
+    starts, so an open page does not hold a database connection."""
     user_id = auth_service.user_id_from_token(token)
     if user_id is None:
         raise HTTPException(

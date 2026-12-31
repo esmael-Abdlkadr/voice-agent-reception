@@ -15,6 +15,7 @@ from app.services.vector_store import Hit, store
 log = logging.getLogger(__name__)
 
 MAX_CHUNKS = 200
+_SECTION = re.compile(r"^(?=#{1,6} )", re.MULTILINE)
 
 
 def _extract_text(filename: str, content: bytes) -> str:
@@ -24,7 +25,12 @@ def _extract_text(filename: str, content: bytes) -> str:
     return content.decode("utf-8", errors="replace")
 
 
-def _chunk_text(text: str, chunk_size: int = 450, overlap: int = 80) -> list[str]:
+def _chunk_text(text: str) -> list[str]:
+    """One chunk per section, so a search for one topic is not hidden behind its neighbours."""
+    return [chunk for section in _SECTION.split(text) for chunk in _windows(section)]
+
+
+def _windows(text: str, chunk_size: int = 450, overlap: int = 80) -> list[str]:
     """Split into overlapping windows that start and end on whole words."""
     text = re.sub(r"\s+", " ", text).strip()
     chunks: list[str] = []

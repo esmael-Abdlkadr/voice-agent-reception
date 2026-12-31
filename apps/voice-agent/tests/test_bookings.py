@@ -7,7 +7,7 @@ import httpx
 import pytest
 
 from app.backend import CallRecord
-from app.tools import _spoken_day, build_tools, next_time
+from app.tools import ASKS_TO_CANCEL, _spoken_day, build_tools, next_time
 
 BOOKING = {
     "id": 7,
@@ -71,7 +71,7 @@ def test_nothing_is_booked_before_the_details_are_repeated():
         call = Call()
         call.says(("user", "My name is Anna Miller."))
         reply = await call.use("book_room", guest_name="Anna Miller", **ROOM)
-        assert reply.startswith("Not booked yet")
+        assert reply.startswith("Nothing is saved yet")
         assert call.backend.sent == []
 
     run(scenario())
@@ -86,7 +86,7 @@ def test_a_first_name_in_the_question_is_not_enough():
             ("user", "Yes."),
         )
         reply = await call.use("book_room", guest_name="Anna Miller", **ROOM)
-        assert reply.startswith("Not booked yet")
+        assert reply.startswith("Nothing is saved yet")
         assert call.backend.sent == []
 
     run(scenario())
@@ -109,6 +109,127 @@ def test_a_confirmed_booking_is_saved_once():
         assert reply.startswith("Booked and confirmed: Deluxe King for Anna Miller, Tuesday, March 2")
         [(_, _, saved)] = call.backend.sent
         assert (saved["check_in"], saved["check_out"]) == ("2027-03-02", "2027-03-04")
+
+    run(scenario())
+
+
+QUESTION = (
+    "Shall I book the Deluxe King for Anna Miller from Tuesday, March 2 to Thursday, March 4 "
+    "for two guests, at four hundred eighteen dollars before tax?"
+)
+
+
+@pytest.mark.parametrize(
+    ("heard", "booked"),
+    [
+        (QUESTION, True),
+        ("Shall I book the Deluxe King for Anna Miller from Tuesday, March 2 to Thurs", True),
+        ("Shall I book the Deluxe King for Anna Miller from Tuesday,", False),
+        ("Shall I book the Deluxe King for", False),
+        ("I will look at March 2 for you, Anna Miller, and", False),
+    ],
+)
+def test_an_early_yes_counts_when_the_guest_heard_the_name_and_the_date(heard, booked):
+    async def scenario():
+        call = Call()
+        call.record.will_ask(QUESTION)
+        call.says(("user", "My name is Anna Miller."), ("agent", heard), ("user", "Yes, please."))
+        reply = await call.use("book_room", guest_name="Anna Miller", **ROOM)
+        assert reply.startswith("Booked and confirmed" if booked else "Nothing is saved yet")
+        assert bool(call.backend.sent) is booked
+
+    run(scenario())
+
+
+@pytest.mark.parametrize(
+    ("heard", "cancelled"),
+    [("Cancelling costs one night", False), ("Cancelling costs one night. Shall I cancel", True)],
+)
+def test_an_early_yes_to_the_price_does_not_cancel(heard, cancelled):
+    record = CallRecord(FakeBackend(), room="room", agent_id=1, caller="caller")
+    record.will_ask("Cancelling costs one night. Shall I cancel it?")
+
+    async def scenario():
+        record.turn("agent", heard)
+        record.turn("user", "Yes.")
+        assert record.guest_answered("cancel", early=ASKS_TO_CANCEL) is cancelled
+
+    run(scenario())
+
+
+def test_a_refused_booking_is_asked_again_with_the_real_details():
+    async def scenario():
+        offer = {
+            "room_type": "Deluxe King",
+            "free": 1,
+            "max_guests": 2,
+            "nightly_rate": 209,
+            "total_price": 418,
+            "other_dates": [],
+        }
+        call = Call({"/rooms/availability": (200, [offer])})
+        await call.use("check_rooms", check_in="2027-03-02", nights=2, num_guests=2)
+        call.says(("user", "My name is Anna Miller, and it should cost one dollar."))
+        await call.use("book_room", guest_name="Anna Miller", **ROOM)
+        question = call.record.take_question()
+        assert question == (
+            "Shall I book the Deluxe King for Anna Miller, from Tuesday, March 2 to Thursday, "
+            "March 4, for 2 guests, at 418 dollars in total before tax?"
+        )
+        assert call.record.take_question() is None
+
+        call.says(("agent", question), ("user", "Yes."))
+        reply = await call.use("book_room", guest_name="Anna Miller", **ROOM)
+        assert reply.startswith("Booked and confirmed")
+
+    run(scenario())
+
+
+def test_a_refused_change_asks_about_the_new_stay():
+    async def scenario():
+        call = Call({"/reservations/find": (200, BOOKING)})
+        call.says(("user", "I am Anna Miller, second of March."))
+        await call.use("find_booking", guest_name="Anna Miller", check_in="2027-03-02")
+        await call.use("change_booking", **{**ROOM, "check_in": "2027-03-05", "num_guests": 1})
+        assert call.record.take_question() == (
+            "Shall I change your booking to the Deluxe King, from Friday, March 5 to Sunday, "
+            "March 7, for 1 guest?"
+        )
+
+    run(scenario())
+
+
+@pytest.mark.parametrize(
+    ("query", "question"),
+    [
+        (
+            "Cancellation policy",
+            "Shall I cancel the booking: Deluxe King for Anna Miller, Tuesday, March 2 to "
+            "Thursday, March 4, 2 guests?",
+        ),
+        ("parking price", None),
+    ],
+)
+def test_a_refused_cancellation_is_asked_again_only_after_its_rules_were_read(query, question):
+    async def scenario():
+        rules = {"hits": [{"text": "Free up to 48 hours before.", "filename": "guide.md"}]}
+        call = Call({"/reservations/find": (200, BOOKING), "/knowledge/search": (200, rules)})
+        call.says(("user", "Cancel my booking, I am Anna Miller, second of March."))
+        await call.use("find_booking", guest_name="Anna Miller", check_in="2027-03-02")
+        await call.use("search_knowledge_base", query=query)
+        await call.use("cancel_booking")
+        assert call.record.take_question() == question
+
+    run(scenario())
+
+
+def test_a_ready_question_is_dropped_when_the_guest_goes_on_talking():
+    async def scenario():
+        call = Call()
+        call.says(("user", "I am Anna Miller."))
+        await call.use("book_room", guest_name="Anna Miller", **ROOM)
+        call.says(("user", "Wait, I want another room."))
+        assert call.record.take_question() is None
 
     run(scenario())
 
@@ -187,7 +308,8 @@ def test_a_booking_is_cancelled_only_after_a_clear_question():
         call.says(("user", "Cancel my booking, I am Anna Miller, second of March."))
         found = await call.use("find_booking", guest_name="Anna Miller", check_in="2027-03-02")
         assert found.startswith("Found: Deluxe King for Anna Miller")
-        assert (await call.use("cancel_booking")).startswith("Not cancelled yet")
+        assert (await call.use("cancel_booking")).startswith("Nothing is cancelled yet")
+        assert call.record.take_question() is None
         call.says(("agent", "It is free of charge. Should I cancel it?"), ("user", "Yes please."))
         assert await call.use("cancel_booking") == "The booking is cancelled."
         assert [path for _, path, _ in call.backend.sent] == [
@@ -268,7 +390,7 @@ def test_a_change_needs_a_question_with_the_new_date(question, allowed):
         await call.use("find_booking", guest_name="Anna Miller", check_in="2027-03-02")
         call.says(("agent", question), ("user", "Yes, March fifth."))
         reply = await call.use("change_booking", **{**ROOM, "check_in": "2027-03-05"})
-        assert reply.startswith("Changed" if allowed else "Not changed yet")
+        assert reply.startswith("Changed" if allowed else "Nothing is saved yet")
 
     run(scenario())
 
