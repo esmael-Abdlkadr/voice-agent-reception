@@ -151,6 +151,7 @@ def list_members(
     "/{workspace_id}/members",
     response_model=WorkspaceMemberPublic,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(auth_service.require_full_account)],
 )
 def add_member(
     payload: WorkspaceMemberAdd,
@@ -185,7 +186,9 @@ def add_member(
 
 
 @router.patch(
-    "/{workspace_id}/members/{member_id}", response_model=WorkspaceMemberPublic
+    "/{workspace_id}/members/{member_id}",
+    response_model=WorkspaceMemberPublic,
+    dependencies=[Depends(auth_service.require_full_account)],
 )
 def update_member(
     member_id: int,
@@ -211,7 +214,9 @@ def update_member(
 
 
 @router.delete(
-    "/{workspace_id}/members/{member_id}", status_code=status.HTTP_204_NO_CONTENT
+    "/{workspace_id}/members/{member_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(auth_service.require_full_account)],
 )
 def remove_member(
     member_id: int,

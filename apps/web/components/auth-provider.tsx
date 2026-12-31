@@ -26,6 +26,7 @@ type AuthContextValue = {
   openNewWorkspaceModal: () => void;
   closeNewWorkspaceModal: () => void;
   login: (email: string, password: string) => Promise<void>;
+  startDemo: () => Promise<void>;
   logout: () => void;
   refresh: () => Promise<void>;
 };
@@ -99,13 +100,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string) => {
-      const response = await api.login(email, password);
-      storeToken(response.access_token);
-      const ctx = await api.me();
-      applyContext(ctx);
+      storeToken((await api.login(email, password)).access_token);
+      await refresh();
     },
-    [applyContext]
+    [refresh]
   );
+
+  const startDemo = useCallback(async () => {
+    storeToken((await api.startDemo()).access_token);
+    await refresh();
+  }, [refresh]);
 
   const currentRole: WorkspaceRole | null =
     workspaces.find((w) => w.id === currentWorkspaceId)?.role ?? null;
@@ -135,6 +139,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       openNewWorkspaceModal,
       closeNewWorkspaceModal,
       login,
+      startDemo,
       logout,
       refresh,
     }),
@@ -151,6 +156,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       openNewWorkspaceModal,
       closeNewWorkspaceModal,
       login,
+      startDemo,
       logout,
       refresh,
     ]

@@ -28,12 +28,13 @@ _JWT_ALG = "HS256"
 _security = HTTPBearer(auto_error=False)
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: int, lifetime: timedelta | None = None) -> str:
     now = datetime.now(timezone.utc)
+    lifetime = lifetime or timedelta(hours=settings.jwt_expire_hours)
     payload = {
         "sub": str(user_id),
         "iat": int(now.timestamp()),
-        "exp": int((now + timedelta(hours=settings.jwt_expire_hours)).timestamp()),
+        "exp": int((now + lifetime).timestamp()),
     }
     return jwt.encode(payload, settings.jwt_secret, algorithm=_JWT_ALG)
 
@@ -116,6 +117,15 @@ def require_superuser(user: User = Depends(current_user)) -> User:
     if not user.is_superuser:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Superuser required"
+        )
+    return user
+
+
+def require_full_account(user: User = Depends(current_user)) -> User:
+    if user.is_guest:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This part is switched off in the public demo.",
         )
     return user
 

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.models import Agent, PhoneNumber
 from app.schemas import AgentDetail, ResolvedNumber
-from app.services import auth_service
+from app.services import auth_service, demo
 
 router = APIRouter(
     prefix="/internal",
@@ -55,3 +55,9 @@ def resolve_number(
         agent_id=agent.id,
         agent=AgentDetail.model_validate(agent),
     )
+
+
+@router.get("/cleanup")
+def cleanup(session: Session = Depends(get_session)) -> dict[str, int]:
+    """Called once a day by the scheduler."""
+    return {"guests_removed": demo.remove_old_data(session)}

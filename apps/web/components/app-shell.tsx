@@ -25,17 +25,15 @@ const navItems: {
   label: string;
   icon: typeof Radio;
   minRole: WorkspaceRole;
-  disabled?: boolean;
 }[] = [
+  { href: "/call", label: "Test call", icon: Mic, minRole: "viewer" },
   { href: "/", label: "Live", icon: Radio, minRole: "admin" },
-  { href: "/call", label: "Test Call", icon: Mic, minRole: "viewer" },
   { href: "/calls", label: "Calls", icon: PhoneCall, minRole: "viewer" },
   { href: "/reservations", label: "Reservations", icon: CalendarDays, minRole: "viewer" },
   { href: "/agent", label: "Agent", icon: Bot, minRole: "admin" },
   { href: "/numbers", label: "Numbers", icon: Phone, minRole: "admin" },
   { href: "/knowledge", label: "Knowledge", icon: BookOpen, minRole: "admin" },
   { href: "/tools", label: "Tools", icon: Wrench, minRole: "admin" },
-  { href: "/settings", label: "Settings", icon: Settings, minRole: "owner", disabled: true },
 ];
 
 export function AppShell({
@@ -63,7 +61,7 @@ export function AppShell({
     if (status === "anonymous") router.replace("/login");
   }, [router, status]);
 
-  const firstAllowed = navItems.find((i) => !i.disabled && hasAccess(i.minRole))?.href;
+  const firstAllowed = navItems.find((i) => hasAccess(i.minRole))?.href;
   const blocked = requires !== undefined && !hasAccess(requires);
   useEffect(() => {
     if (status === "authenticated" && blocked && firstAllowed && pathname === "/") {
@@ -73,8 +71,8 @@ export function AppShell({
 
   if (status !== "authenticated") {
     return (
-      <div className="grid min-h-screen place-items-center bg-zinc-950 px-4">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900 px-5 py-4 text-sm text-zinc-300">
+      <div className="grid min-h-screen place-items-center bg-ink-950 px-4">
+        <div className="rounded-xl border border-ink-800 bg-ink-900 px-5 py-4 text-sm text-ink-300">
           Checking your session...
         </div>
       </div>
@@ -84,80 +82,62 @@ export function AppShell({
   const visibleNav = navItems.filter((i) => hasAccess(i.minRole));
   const accessDenied = requires !== undefined && !hasAccess(requires);
 
+  const links = visibleNav.map((item) => {
+    const active =
+      item.href === "/"
+        ? pathname === "/"
+        : pathname === item.href || pathname.startsWith(`${item.href}/`);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        className={`flex shrink-0 items-center gap-2.5 rounded-md px-3 py-2 text-sm transition ${
+          active
+            ? "bg-ink-900 font-medium text-ink-100"
+            : "text-ink-400 hover:bg-ink-900/60 hover:text-ink-200"
+        }`}
+      >
+        <item.icon className={`h-4 w-4 ${active ? "text-accent-400" : ""}`} />
+        {item.label}
+      </Link>
+    );
+  });
+
+  function signOut() {
+    logout();
+    router.replace("/login");
+  }
+
   return (
-    <div className="flex min-h-screen bg-zinc-950 text-zinc-100">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-zinc-800/80 bg-zinc-950">
+    <div className="flex min-h-screen flex-col bg-ink-950 text-ink-100 lg:flex-row">
+      <header className="sticky top-0 z-20 border-b border-ink-800 bg-ink-950 lg:hidden">
+        <div className="flex items-center justify-between px-4 pt-3">
+          <span className="text-sm font-semibold tracking-tight">VoiceOps</span>
+          <button type="button" onClick={signOut} className="p-2 text-ink-400" aria-label="Sign out">
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
+        <nav className="flex gap-1 overflow-x-auto px-2 py-2">{links}</nav>
+      </header>
+
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-ink-800 lg:flex">
         <div className="px-5 py-5">
-          <div className="mb-5 flex items-center gap-2">
-            <div className="grid h-7 w-7 place-items-center rounded-md bg-gradient-to-br from-accent-400 to-accent-600 text-xs font-bold text-zinc-950">
-              V
-            </div>
-            <div className="text-sm font-medium tracking-tight text-zinc-100">
-              VoiceOps
-            </div>
-          </div>
+          <div className="mb-5 text-sm font-semibold tracking-tight">VoiceOps</div>
           <WorkspaceSwitcher />
         </div>
-
-        <nav className="flex-1 overflow-y-auto px-3">
-          <div className="mb-2 px-2 text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500">
-            Workspace
-          </div>
-          {visibleNav.map((item) => {
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const ItemEl = item.disabled ? "div" : Link;
-            return (
-              <ItemEl
-                key={item.href}
-                {...(item.disabled ? {} : { href: item.href })}
-                className={`group mb-0.5 flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition ${
-                  item.disabled
-                    ? "cursor-not-allowed text-zinc-600"
-                    : active
-                      ? "bg-zinc-900 text-zinc-100"
-                      : "text-zinc-400 hover:bg-zinc-900/60 hover:text-zinc-200"
-                }`}
-              >
-                <item.icon
-                  className={`h-4 w-4 ${
-                    active && !item.disabled ? "text-accent-400" : ""
-                  }`}
-                />
-                <span>{item.label}</span>
-                {item.disabled && (
-                  <span className="ml-auto rounded bg-zinc-900 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-zinc-500">
-                    soon
-                  </span>
-                )}
-              </ItemEl>
-            );
-          })}
-        </nav>
-
-        <div className="border-t border-zinc-800/80 px-3 py-3">
-          <div className="mb-2 flex items-center gap-2.5 rounded-md px-2 py-1.5">
-            <div className="grid h-7 w-7 place-items-center rounded-full bg-zinc-800 text-xs font-medium text-zinc-300">
-              {(user?.name ?? "?").slice(0, 1).toUpperCase()}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-xs font-medium text-zinc-200">
-                {user?.name}
-              </div>
-              <div className="truncate text-[11px] text-zinc-500">
-                {user?.email}
-              </div>
+        <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3">{links}</nav>
+        <div className="border-t border-ink-800 px-3 py-3">
+          <div className="px-3 pb-2">
+            <div className="truncate text-xs font-medium text-ink-200">{user?.name}</div>
+            <div className="truncate text-xs text-ink-500">
+              {user?.is_guest ? "Deleted after 2 days" : user?.email}
             </div>
           </div>
           <button
             type="button"
-            onClick={() => {
-              logout();
-              router.replace("/login");
-            }}
-            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-zinc-400 transition hover:bg-zinc-900 hover:text-zinc-200"
+            onClick={signOut}
+            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-ink-400 transition hover:bg-ink-900 hover:text-ink-200"
           >
             <LogOut className="h-4 w-4" />
             Sign out
@@ -165,25 +145,25 @@ export function AppShell({
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 bg-zinc-950">
+      <main className="min-w-0 flex-1 bg-ink-950">
         {accessDenied ? (
-          <div className="mx-auto max-w-2xl px-10 pb-16 pt-10">
-            <div className="grid place-items-center rounded-2xl border border-zinc-800 bg-zinc-900/30 py-20 text-center">
-              <div className="mb-3 grid h-11 w-11 place-items-center rounded-full border border-zinc-800 bg-zinc-900 text-zinc-500">
+          <div className="mx-auto max-w-2xl px-4 pb-16 pt-8 sm:px-8">
+            <div className="grid place-items-center rounded-2xl border border-ink-800 bg-ink-900/30 py-20 text-center">
+              <div className="mb-3 grid h-11 w-11 place-items-center rounded-full border border-ink-800 bg-ink-900 text-ink-500">
                 <Settings className="h-5 w-5" />
               </div>
-              <h2 className="text-base font-medium text-zinc-200">
-                You don't have access to this page
+              <h2 className="text-base font-medium text-ink-200">
+                You don&apos;t have access to this page
               </h2>
-              <p className="mt-1 max-w-sm text-sm text-zinc-500">
+              <p className="mt-1 max-w-sm text-sm text-ink-500">
                 This is a configuration area for workspace admins and owners.
                 Your role here is read-only.
               </p>
               <Link
-                href="/"
-                className="mt-5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-zinc-950 transition hover:bg-accent-300"
+                href="/call"
+                className="mt-5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300"
               >
-                Back to Live
+                Back to Test call
               </Link>
             </div>
           </div>

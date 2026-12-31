@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { useAuth } from "@/components/auth-provider";
+import { GuestNote } from "@/components/guest-note";
 import { ReadOnlyBanner } from "@/components/read-only-banner";
 import { api } from "@/lib/api";
 import type { Tool, ToolCreate, ToolTestResponse } from "@/lib/types";
@@ -26,7 +27,7 @@ export default function ToolsPage() {
 }
 
 function ToolsView() {
-  const { currentWorkspaceId, workspaces, openNewWorkspaceModal, canEdit } = useAuth();
+  const { user, currentWorkspaceId, workspaces, openNewWorkspaceModal, canEdit } = useAuth();
   const [tools, setTools] = useState<Tool[] | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +68,7 @@ function ToolsView() {
             <button
               type="button"
               onClick={openNewWorkspaceModal}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-zinc-950 transition hover:bg-accent-300"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300"
             >
               <Plus className="h-4 w-4" />
               Create workspace
@@ -85,23 +86,23 @@ function ToolsView() {
   const selected = tools.find((t) => t.id === selectedId) ?? null;
 
   return (
-    <div className="mx-auto max-w-5xl px-10 pb-16 pt-10">
-      <header className="mb-8 flex items-end justify-between">
+    <div className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-8">
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
+          <h1 className="text-2xl font-semibold tracking-tight text-ink-100">
             Tools
           </h1>
-          <p className="mt-1 max-w-xl text-sm text-zinc-400">
-            Webhooks the agent can call mid-conversation — order lookups, account
-            details, ticket creation. Each tool's description tells the LLM
-            when to invoke it.
+          <p className="mt-1 max-w-xl text-sm text-ink-400">
+            Webhooks the agent can call during a call: order lookups, account
+            details, ticket creation. Each tool&apos;s description tells the model
+            when to use it.
           </p>
         </div>
         {tools.length > 0 && canEdit && (
           <button
             type="button"
             onClick={() => setSelectedId(-1)}
-            className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800"
+            className="flex items-center gap-1.5 rounded-lg border border-ink-800 bg-ink-900 px-3 py-2 text-sm text-ink-200 transition hover:border-ink-700 hover:bg-ink-800"
           >
             <Plus className="h-4 w-4" />
             New tool
@@ -112,20 +113,26 @@ function ToolsView() {
       <ReadOnlyBanner />
 
       {error && (
-        <p className="mb-5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+        <p className="mb-5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700">
           {error}
         </p>
       )}
 
+      <GuestNote>
+        In your own copy you can connect the agent to other systems here. This is switched off
+        in the public demo.
+      </GuestNote>
+
+      {!user?.is_guest && (
       <div className="grid gap-5 lg:grid-cols-[240px_1fr]">
         <aside className="space-y-1.5">
           {tools.length === 0 && selectedId !== -1 ? (
             <button
               type="button"
               onClick={() => setSelectedId(-1)}
-              className="flex w-full items-center gap-2 rounded-xl border border-dashed border-zinc-800 px-3 py-4 text-left text-sm text-zinc-400 transition hover:border-accent-400/40 hover:text-zinc-200"
+              className="flex w-full items-center gap-2 rounded-xl border border-dashed border-ink-800 px-3 py-4 text-left text-sm text-ink-400 transition hover:border-accent-400/40 hover:text-ink-200"
             >
-              <Plus className="h-4 w-4 text-zinc-600" />
+              <Plus className="h-4 w-4 text-ink-600" />
               Create your first tool
             </button>
           ) : null}
@@ -137,19 +144,19 @@ function ToolsView() {
               className={`flex w-full items-start gap-2.5 rounded-lg border px-3 py-3 text-left transition ${
                 selectedId === t.id
                   ? "border-accent-400/40 bg-accent-400/[0.06]"
-                  : "border-zinc-800 bg-zinc-900/30 hover:border-zinc-700 hover:bg-zinc-900"
+                  : "border-ink-800 bg-ink-900/30 hover:border-ink-700 hover:bg-ink-900"
               }`}
             >
               <Wrench
                 className={`h-4 w-4 shrink-0 ${
-                  selectedId === t.id ? "text-accent-400" : "text-zinc-500"
+                  selectedId === t.id ? "text-accent-400" : "text-ink-500"
                 }`}
               />
               <div className="min-w-0 flex-1">
-                <div className="truncate font-mono text-sm text-zinc-100">
+                <div className="truncate font-mono text-sm text-ink-100">
                   {t.name}
                 </div>
-                <div className="truncate text-[11px] text-zinc-500">
+                <div className="truncate text-[11px] text-ink-500">
                   {hostname(t.webhook_url)}
                 </div>
               </div>
@@ -157,7 +164,7 @@ function ToolsView() {
           ))}
         </aside>
 
-        <section className="rounded-2xl border border-zinc-800 bg-zinc-900/30 p-6">
+        <section className="rounded-2xl border border-ink-800 bg-ink-900/30 p-6">
           {selectedId === -1 ? (
             <ToolForm
               key="new"
@@ -182,7 +189,7 @@ function ToolsView() {
                 <button
                   type="button"
                   onClick={() => setSelectedId(-1)}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3 py-2 text-sm font-medium text-zinc-950 transition hover:bg-accent-300"
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300"
                 >
                   <Plus className="h-4 w-4" />
                   Create tool
@@ -192,6 +199,7 @@ function ToolsView() {
           )}
         </section>
       </div>
+      )}
 
       <BuiltinsCallout />
     </div>
@@ -282,10 +290,10 @@ function ToolForm({
   return (
     <form onSubmit={submit} className="space-y-6">
       <div>
-        <h2 className="font-mono text-base text-zinc-100">
+        <h2 className="font-mono text-base text-ink-100">
           {isNew ? "new_tool" : tool!.name}
         </h2>
-        <p className="mt-0.5 text-xs text-zinc-500">
+        <p className="mt-0.5 text-xs text-ink-500">
           {isNew
             ? "Define a webhook the agent can call mid-conversation."
             : `Created ${new Date(tool!.created_at).toLocaleString()}`}
@@ -339,19 +347,19 @@ function ToolForm({
       </Field>
 
       {error && (
-        <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+        <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700">
           {error}
         </p>
       )}
 
-      <div className="flex items-center justify-between border-t border-zinc-800 pt-5">
+      <div className="flex items-center justify-between border-t border-ink-800 pt-5">
         <div>
           {!isNew && onDeleted && (
             <button
               type="button"
               onClick={destroy}
               disabled={submitting}
-              className="flex items-center gap-1.5 rounded-lg border border-rose-500/30 px-3 py-2 text-sm text-rose-300 transition hover:bg-rose-500/10 disabled:opacity-60"
+              className="flex items-center gap-1.5 rounded-lg border border-rose-500/30 px-3 py-2 text-sm text-rose-700 transition hover:bg-rose-500/10 disabled:opacity-60"
             >
               <Trash2 className="h-4 w-4" />
               Delete
@@ -363,7 +371,7 @@ function ToolForm({
             <button
               type="button"
               onClick={onCancel}
-              className="rounded-lg px-3 py-2 text-sm text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-200"
+              className="rounded-lg px-3 py-2 text-sm text-ink-400 transition hover:bg-ink-800 hover:text-ink-200"
             >
               Cancel
             </button>
@@ -371,7 +379,7 @@ function ToolForm({
           <button
             type="submit"
             disabled={submitting || !name.trim() || !description.trim() || !webhookUrl.trim()}
-            className="flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-zinc-950 transition hover:bg-accent-300 disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300 disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
             {submitting ? "Saving..." : isNew ? "Create tool" : "Save changes"}
@@ -380,15 +388,15 @@ function ToolForm({
       </div>
 
       {!isNew && (
-        <div className="border-t border-zinc-800 pt-5">
+        <div className="border-t border-ink-800 pt-5">
           <div className="mb-2 flex items-center gap-2">
             <Zap className="h-3.5 w-3.5 text-accent-400" />
-            <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-ink-500">
               Live test
             </span>
           </div>
-          <p className="mb-3 text-xs text-zinc-500">
-            Send a sample <span className="font-mono text-zinc-400">query</span>{" "}
+          <p className="mb-3 text-xs text-ink-500">
+            Send a sample <span className="font-mono text-ink-400">query</span>{" "}
             to your webhook and inspect the response.
           </p>
           <div className="flex gap-2">
@@ -403,7 +411,7 @@ function ToolForm({
               type="button"
               onClick={runTest}
               disabled={!testQuery.trim() || testing}
-              className="flex items-center gap-1.5 rounded-lg bg-zinc-800 px-3 py-2 text-sm text-zinc-100 transition hover:bg-zinc-700 disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-lg bg-ink-800 px-3 py-2 text-sm text-ink-100 transition hover:bg-ink-700 disabled:opacity-50"
             >
               {testing ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -414,26 +422,26 @@ function ToolForm({
             </button>
           </div>
           {testResult && (
-            <div className="mt-3 rounded-lg border border-zinc-800 bg-zinc-950/60 p-3 font-mono text-[11px]">
+            <div className="mt-3 rounded-lg border border-ink-800 bg-ink-950/60 p-3 font-mono text-[11px]">
               <div className="mb-1.5 flex items-center justify-between">
                 <span
                   className={
                     testResult.error
-                      ? "text-rose-300"
+                      ? "text-rose-700"
                       : testResult.status_code >= 200 && testResult.status_code < 300
-                        ? "text-emerald-300"
-                        : "text-amber-300"
+                        ? "text-emerald-700"
+                        : "text-amber-800"
                   }
                 >
                   {testResult.error
                     ? "error"
                     : `HTTP ${testResult.status_code}`}
                 </span>
-                <span className="tabular-nums text-zinc-500">
+                <span className="tabular-nums text-ink-500">
                   {testResult.duration_ms}ms
                 </span>
               </div>
-              <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-zinc-300">
+              <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-ink-300">
                 {testResult.error || testResult.response_body || "(empty response)"}
               </pre>
             </div>
@@ -446,11 +454,11 @@ function ToolForm({
 
 function BuiltinsCallout() {
   return (
-    <section className="mt-8 rounded-2xl border border-zinc-800 bg-zinc-900/30 p-6">
-      <h2 className="mb-1 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+    <section className="mt-8 rounded-2xl border border-ink-800 bg-ink-900/30 p-6">
+      <h2 className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-500">
         Built-in tools
       </h2>
-      <p className="mb-4 text-sm text-zinc-400">
+      <p className="mb-4 text-sm text-ink-400">
         These are always available to every agent in this workspace. No
         configuration needed.
       </p>
@@ -460,8 +468,16 @@ function BuiltinsCallout() {
           description="Searches the documents in the workspace knowledge base. The agent calls this for factual questions."
         />
         <BuiltinRow
+          name="create_reservation"
+          description="Saves a booking after the agent repeated the details back to the caller."
+        />
+        <BuiltinRow
+          name="look_up_reservation"
+          description="Finds a booking by the guest's name."
+        />
+        <BuiltinRow
           name="escalate_to_human"
-          description="Hands the call off when the caller asks for a person, expresses frustration, or hits something out of scope. Marks the call as escalated and reads a polite handoff line."
+          description="Asks the team to join when the caller wants a person, is upset, or needs something the agent cannot do. The call shows up on the Live page, where someone can join it."
         />
       </ul>
     </section>
@@ -470,18 +486,18 @@ function BuiltinsCallout() {
 
 function BuiltinRow({ name, description }: { name: string; description: string }) {
   return (
-    <li className="flex items-start gap-3 rounded-lg border border-zinc-800/80 bg-zinc-950/40 p-3">
-      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+    <li className="flex items-start gap-3 rounded-lg border border-ink-800/80 bg-ink-950/40 p-3">
+      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
       <div className="min-w-0">
-        <div className="font-mono text-sm text-zinc-100">{name}</div>
-        <div className="mt-0.5 text-xs text-zinc-500">{description}</div>
+        <div className="font-mono text-sm text-ink-100">{name}</div>
+        <div className="mt-0.5 text-xs text-ink-500">{description}</div>
       </div>
     </li>
   );
 }
 
 const inputClass =
-  "mt-2 w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition focus:border-accent-400/60 focus:shadow-glow";
+  "mt-2 w-full rounded-lg border border-ink-800 bg-ink-950 px-3 py-2.5 text-sm text-ink-100 placeholder:text-ink-600 outline-none transition focus:border-accent-400/60 focus:shadow-glow";
 
 function Field({
   label,
@@ -494,11 +510,11 @@ function Field({
 }) {
   return (
     <div>
-      <label className="block text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+      <label className="block text-[11px] font-medium uppercase tracking-wider text-ink-500">
         {label}
       </label>
       {children}
-      {hint && <p className="mt-1.5 text-[11px] text-zinc-500">{hint}</p>}
+      {hint && <p className="mt-1.5 text-[11px] text-ink-500">{hint}</p>}
     </div>
   );
 }
@@ -513,11 +529,11 @@ function EmptyShell({
   cta?: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-3xl px-10 pb-16 pt-10">
-      <div className="grid place-items-center rounded-2xl border border-zinc-800 bg-zinc-900/30 py-20 text-center">
-        <Wrench className="mb-3 h-6 w-6 text-zinc-600" />
-        <h2 className="text-base font-medium text-zinc-200">{title}</h2>
-        {body && <p className="mt-1 max-w-sm text-sm text-zinc-500">{body}</p>}
+    <div className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-8">
+      <div className="grid place-items-center rounded-2xl border border-ink-800 bg-ink-900/30 py-20 text-center">
+        <Wrench className="mb-3 h-6 w-6 text-ink-600" />
+        <h2 className="text-base font-medium text-ink-200">{title}</h2>
+        {body && <p className="mt-1 max-w-sm text-sm text-ink-500">{body}</p>}
         {cta}
       </div>
     </div>
@@ -535,9 +551,9 @@ function EmptyState({
 }) {
   return (
     <div className="grid place-items-center py-12 text-center">
-      <Wrench className="mb-3 h-6 w-6 text-zinc-600" />
-      <h3 className="text-base font-medium text-zinc-100">{title}</h3>
-      <p className="mt-1 max-w-sm text-sm text-zinc-500">{body}</p>
+      <Wrench className="mb-3 h-6 w-6 text-ink-600" />
+      <h3 className="text-base font-medium text-ink-100">{title}</h3>
+      <p className="mt-1 max-w-sm text-sm text-ink-500">{body}</p>
       {cta}
     </div>
   );

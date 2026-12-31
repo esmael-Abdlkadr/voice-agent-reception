@@ -74,7 +74,7 @@ function KnowledgeView() {
             <button
               type="button"
               onClick={openNewWorkspaceModal}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-zinc-950 transition hover:bg-accent-300"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300"
             >
               <Plus className="h-4 w-4" />
               Create workspace
@@ -118,15 +118,15 @@ function KnowledgeView() {
   const selected = docs?.find((d) => d.id === selectedId) ?? null;
 
   return (
-    <div className="mx-auto max-w-6xl px-10 pb-16 pt-10">
-      <header className="mb-8 flex items-end justify-between">
+    <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-8">
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
+          <h1 className="text-2xl font-semibold tracking-tight text-ink-100">
             Knowledge
           </h1>
-          <p className="mt-1 max-w-xl text-sm text-zinc-400">
-            Upload the docs your agent should know. Embeddings are computed
-            locally and stored in this workspace's Qdrant collection.
+          <p className="mt-1 max-w-xl text-sm text-ink-400">
+            Upload the docs your agent should know. Every answer about the
+            company comes from these files.
           </p>
         </div>
         {canEdit && (
@@ -142,7 +142,7 @@ function KnowledgeView() {
               type="button"
               onClick={() => inputRef.current?.click()}
               disabled={uploading}
-              className="flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-zinc-950 transition hover:bg-accent-300 disabled:opacity-60"
+              className="flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300 disabled:opacity-60"
             >
               {uploading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -156,7 +156,7 @@ function KnowledgeView() {
       </header>
 
       {error && (
-        <p className="mb-5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+        <p className="mb-5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700">
           {error}
         </p>
       )}
@@ -166,12 +166,12 @@ function KnowledgeView() {
       <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
         <aside className="space-y-1.5">
           {docs === null ? (
-            <p className="px-3 py-2 text-sm text-zinc-500">Loading...</p>
+            <p className="px-3 py-2 text-sm text-ink-500">Loading...</p>
           ) : docs.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-zinc-800 p-8 text-center">
-              <BookOpen className="mx-auto mb-2 h-5 w-5 text-zinc-600" />
-              <p className="text-sm text-zinc-300">No documents yet.</p>
-              <p className="mt-1 text-xs text-zinc-500">
+            <div className="rounded-2xl border border-dashed border-ink-800 p-8 text-center">
+              <BookOpen className="mx-auto mb-2 h-5 w-5 text-ink-600" />
+              <p className="text-sm text-ink-300">No documents yet.</p>
+              <p className="mt-1 text-xs text-ink-500">
                 Upload a .txt, .md, or .pdf to get started.
               </p>
             </div>
@@ -184,15 +184,15 @@ function KnowledgeView() {
                 className={`flex w-full items-start gap-2.5 rounded-lg border px-3 py-3 text-left transition ${
                   selectedId === doc.id
                     ? "border-accent-400/40 bg-accent-400/[0.06]"
-                    : "border-zinc-800 bg-zinc-900/30 hover:border-zinc-700 hover:bg-zinc-900"
+                    : "border-ink-800 bg-ink-900/30 hover:border-ink-700 hover:bg-ink-900"
                 }`}
               >
                 <StatusIcon status={doc.status} />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium text-zinc-100">
+                  <div className="truncate text-sm font-medium text-ink-100">
                     {doc.filename}
                   </div>
-                  <div className="truncate text-[11px] text-zinc-500">
+                  <div className="truncate text-[11px] text-ink-500">
                     {formatBytes(doc.size_bytes)} ·{" "}
                     {doc.status === "ready"
                       ? `${doc.chunk_count} chunks`
@@ -204,7 +204,7 @@ function KnowledgeView() {
           )}
         </aside>
 
-        <section className="rounded-2xl border border-zinc-800 bg-zinc-900/30">
+        <section className="rounded-2xl border border-ink-800 bg-ink-900/30">
           {selected ? (
             <DocDetail
               doc={selected}
@@ -213,8 +213,8 @@ function KnowledgeView() {
             />
           ) : (
             <div className="grid place-items-center py-16 text-center">
-              <BookOpen className="mb-2 h-5 w-5 text-zinc-600" />
-              <p className="text-sm font-medium text-zinc-200">
+              <BookOpen className="mb-2 h-5 w-5 text-ink-600" />
+              <p className="text-sm font-medium text-ink-200">
                 Select a document to view details and search it
               </p>
             </div>
@@ -255,13 +255,13 @@ function DocDetail({
   }
 
   return (
-    <div className="divide-y divide-zinc-800/80">
+    <div className="divide-y divide-ink-800/80">
       <div className="flex items-start justify-between gap-4 p-6">
         <div className="min-w-0">
-          <h2 className="truncate text-base font-medium text-zinc-100">
+          <h2 className="truncate text-base font-medium text-ink-100">
             {doc.filename}
           </h2>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-500">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-500">
             <StatusBadge status={doc.status} />
             <span>{formatBytes(doc.size_bytes)}</span>
             <span>{doc.chunk_count} chunks</span>
@@ -271,7 +271,7 @@ function DocDetail({
         <button
           type="button"
           onClick={() => onDelete(doc)}
-          className="flex items-center gap-1.5 rounded-lg border border-rose-500/30 px-3 py-1.5 text-xs text-rose-300 transition hover:bg-rose-500/10"
+          className="flex items-center gap-1.5 rounded-lg border border-rose-500/30 px-3 py-1.5 text-xs text-rose-700 transition hover:bg-rose-500/10"
         >
           <Trash2 className="h-3.5 w-3.5" />
           Delete
@@ -279,10 +279,10 @@ function DocDetail({
       </div>
 
       <div className="p-6">
-        <h3 className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+        <h3 className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-ink-500">
           Search test
         </h3>
-        <p className="mb-3 text-xs text-zinc-500">
+        <p className="mb-3 text-xs text-ink-500">
           Try a question your agent might be asked. Runs across all docs in this
           workspace.
         </p>
@@ -291,14 +291,14 @@ function DocDetail({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="e.g. How do I reset my password?"
+            placeholder="e.g. Is breakfast included?"
             disabled={doc.status !== "ready"}
-            className="flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition focus:border-accent-400/60 focus:shadow-glow disabled:opacity-50"
+            className="flex-1 rounded-lg border border-ink-800 bg-ink-950 px-3 py-2 text-sm text-ink-100 placeholder:text-ink-600 outline-none transition focus:border-accent-400/60 focus:shadow-glow disabled:opacity-50"
           />
           <button
             type="submit"
             disabled={!query.trim() || searching || doc.status !== "ready"}
-            className="flex items-center gap-1.5 rounded-lg bg-accent-400 px-3 py-2 text-sm font-medium text-zinc-950 transition hover:bg-accent-300 disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-lg bg-accent-400 px-3 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300 disabled:opacity-50"
           >
             {searching ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -309,34 +309,34 @@ function DocDetail({
           </button>
         </form>
         {doc.status !== "ready" && (
-          <p className="mt-2 text-xs text-amber-400/80">
+          <p className="mt-2 text-xs text-amber-800">
             {doc.status === "processing"
               ? "Embeddings still processing. Search activates once ready (first upload also downloads the local embedding model)."
               : "This document failed to process. Try re-uploading."}
           </p>
         )}
         {searchError && (
-          <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+          <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700">
             {searchError}
           </p>
         )}
         {hits && (
           <div className="mt-5 space-y-3">
             {hits.length === 0 ? (
-              <p className="text-sm text-zinc-500">No matches.</p>
+              <p className="text-sm text-ink-500">No matches.</p>
             ) : (
               hits.map((hit, idx) => (
                 <article
                   key={`${hit.doc_id}-${hit.chunk_idx}`}
-                  className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-3"
+                  className="rounded-lg border border-ink-800 bg-ink-950/60 p-3"
                 >
-                  <header className="mb-1.5 flex items-center justify-between text-[11px] text-zinc-500">
-                    <span className="font-mono text-zinc-300">
+                  <header className="mb-1.5 flex items-center justify-between text-[11px] text-ink-500">
+                    <span className="font-mono text-ink-300">
                       #{idx + 1} · {hit.filename} (chunk {hit.chunk_idx})
                     </span>
                     <span className="font-mono">score {hit.score.toFixed(3)}</span>
                   </header>
-                  <p className="whitespace-pre-wrap text-sm leading-5 text-zinc-300">
+                  <p className="whitespace-pre-wrap text-sm leading-5 text-ink-300">
                     {hit.text}
                   </p>
                 </article>
@@ -351,19 +351,19 @@ function DocDetail({
 
 function StatusIcon({ status }: { status: KnowledgeStatus }) {
   if (status === "ready") {
-    return <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />;
+    return <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />;
   }
   if (status === "failed") {
-    return <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />;
+    return <AlertCircle className="h-4 w-4 shrink-0 text-rose-700" />;
   }
-  return <Loader2 className="h-4 w-4 shrink-0 animate-spin text-amber-400" />;
+  return <Loader2 className="h-4 w-4 shrink-0 animate-spin text-amber-800" />;
 }
 
 function StatusBadge({ status }: { status: KnowledgeStatus }) {
   const styles: Record<KnowledgeStatus, string> = {
-    ready: "bg-emerald-500/10 text-emerald-300 border-emerald-500/30",
-    processing: "bg-amber-500/10 text-amber-300 border-amber-500/30",
-    failed: "bg-rose-500/10 text-rose-300 border-rose-500/30",
+    ready: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
+    processing: "bg-amber-500/10 text-amber-800 border-amber-500/30",
+    failed: "bg-rose-500/10 text-rose-700 border-rose-500/30",
   };
   return (
     <span
@@ -384,11 +384,11 @@ function EmptyShell({
   cta?: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-3xl px-10 pb-16 pt-10">
-      <div className="grid place-items-center rounded-2xl border border-zinc-800 bg-zinc-900/30 py-20 text-center">
-        <BookOpen className="mb-3 h-6 w-6 text-zinc-600" />
-        <h2 className="text-base font-medium text-zinc-200">{title}</h2>
-        {body && <p className="mt-1 max-w-sm text-sm text-zinc-500">{body}</p>}
+    <div className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-8">
+      <div className="grid place-items-center rounded-2xl border border-ink-800 bg-ink-900/30 py-20 text-center">
+        <BookOpen className="mb-3 h-6 w-6 text-ink-600" />
+        <h2 className="text-base font-medium text-ink-200">{title}</h2>
+        {body && <p className="mt-1 max-w-sm text-sm text-ink-500">{body}</p>}
         {cta}
       </div>
     </div>

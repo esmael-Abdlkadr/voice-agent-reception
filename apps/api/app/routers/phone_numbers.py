@@ -43,7 +43,12 @@ def list_numbers(
     return [PhoneNumberDetail.model_validate(n) for n in rows]
 
 
-@router.post("", response_model=PhoneNumberDetail, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=PhoneNumberDetail,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(auth_service.require_full_account)],
+)
 def create_number(
     payload: PhoneNumberCreate,
     workspace: Workspace = Depends(auth_service.require_workspace_role("admin")),

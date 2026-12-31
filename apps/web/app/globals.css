@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 * {
@@ -16,8 +16,8 @@ html,
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: #09090b;
-  color: #f4f4f5;
+  background-color: #fbfcfb;
+  color: #15211d;
 }
 
 button,
@@ -30,17 +30,15 @@ select {
 }
 
 ::selection {
-  background: rgba(34, 211, 238, 0.35);
+  background: rgba(15, 118, 110, 0.2);
 }
 
-/* Global focus-visible: only when keyboard users tab to something */
 :focus-visible {
-  outline: 2px solid rgba(34, 211, 238, 0.55);
+  outline: 2px solid rgba(15, 118, 110, 0.55);
   outline-offset: 2px;
   border-radius: 6px;
 }
 
-/* Custom scrollbar that fits the dark palette */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
@@ -49,10 +47,10 @@ select {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(63, 63, 70, 0.6);
+  background: #c3cec9;
   border-radius: 999px;
-  border: 2px solid #09090b;
+  border: 2px solid #fbfcfb;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(82, 82, 91, 0.8);
+  background: #8b9993;
 }

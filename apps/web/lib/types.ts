@@ -4,6 +4,7 @@ export type AuthUser = {
   name: string;
   status: string;
   is_superuser: boolean;
+  is_guest: boolean;
   created_at: string;
 };
 
@@ -110,6 +111,7 @@ export type CallSummary = {
   ended_at: string | null;
   status: CallStatus;
   outcome: string | null;
+  escalation_reason: string | null;
   duration_ms: number | null;
 };
 
@@ -203,11 +205,10 @@ export type LoginResponse = {
   user: AuthUser;
 };
 
-export type LiveKitTokenResponse = {
+export type RoomToken = {
   token: string;
   url: string;
   room: string;
   identity: string;
-  workspace_id: number;
-  agent_id: number | null;
+  max_seconds: number | null;
 };

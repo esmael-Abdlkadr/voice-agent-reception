@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { useAuth } from "@/components/auth-provider";
+import { JoinCallPanel } from "@/components/join-call-panel";
 import { api } from "@/lib/api";
 import { useCallStream, type StreamedTool, type StreamedTurn } from "@/lib/use-call-stream";
 import type {
@@ -98,7 +99,7 @@ function CallsView() {
 
   useEffect(() => {
     if (currentWorkspaceId === null) return;
-    const handle = window.setInterval(reload, 10_000);
+    const handle = window.setInterval(() => !document.hidden && reload(), 10_000);
     return () => window.clearInterval(handle);
   }, [reload, currentWorkspaceId]);
 
@@ -153,7 +154,7 @@ function CallsView() {
             <button
               type="button"
               onClick={openNewWorkspaceModal}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-zinc-950 transition hover:bg-accent-300"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300"
             >
               <Plus className="h-4 w-4" />
               Create workspace
@@ -165,19 +166,19 @@ function CallsView() {
   }
 
   return (
-    <div className="flex h-screen flex-col">
-      <header className="border-b border-zinc-800/80 bg-zinc-950 px-10 py-6">
-        <div className="flex items-end justify-between">
+    <div className="flex flex-col lg:h-screen">
+      <header className="border-b border-ink-800/80 bg-ink-950 px-4 py-6 sm:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
+            <h1 className="text-2xl font-semibold tracking-tight text-ink-100">
               Calls
             </h1>
-            <p className="mt-1 text-sm text-zinc-400">
+            <p className="mt-1 text-sm text-ink-400">
               Every call this workspace has handled. Click a row for the
               transcript and tool calls.
             </p>
           </div>
-          <div className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900/60 p-0.5">
+          <div className="flex items-center gap-1 rounded-lg border border-ink-800 bg-ink-900/60 p-0.5">
             {STATUS_FILTERS.map((f) => {
               const active = statusFilter === f.value;
               return (
@@ -187,8 +188,8 @@ function CallsView() {
                   onClick={() => setStatusFilter(f.value)}
                   className={`rounded-md px-2.5 py-1 text-xs transition ${
                     active
-                      ? "bg-zinc-100 text-zinc-900"
-                      : "text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200"
+                      ? "bg-ink-100 text-ink-900"
+                      : "text-ink-400 hover:bg-ink-800/60 hover:text-ink-200"
                   }`}
                 >
                   {f.label}
@@ -198,30 +199,30 @@ function CallsView() {
           </div>
         </div>
         {error && (
-          <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+          <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700">
             {error}
           </p>
         )}
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <aside className="w-[380px] shrink-0 overflow-y-auto border-r border-zinc-800/80 bg-zinc-950">
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <aside className="max-h-72 w-full shrink-0 overflow-y-auto border-b border-ink-800/80 lg:max-h-none lg:w-[340px] lg:border-b-0 lg:border-r bg-ink-950">
           {calls === null ? (
-            <p className="px-5 py-4 text-sm text-zinc-500">Loading...</p>
+            <p className="px-5 py-4 text-sm text-ink-500">Loading...</p>
           ) : filtered.length === 0 ? (
             <div className="grid place-items-center px-6 py-20 text-center">
-              <PhoneCall className="mb-2 h-5 w-5 text-zinc-600" />
-              <p className="text-sm font-medium text-zinc-200">
+              <PhoneCall className="mb-2 h-5 w-5 text-ink-600" />
+              <p className="text-sm font-medium text-ink-200">
                 {calls.length === 0 ? "No calls yet" : "No calls match this filter"}
               </p>
-              <p className="mt-1 max-w-[260px] text-xs text-zinc-500">
+              <p className="mt-1 max-w-[260px] text-xs text-ink-500">
                 {calls.length === 0
-                  ? "Calls show up here once a caller talks to the agent. Try one yourself from Agent."
+                  ? "Calls show up here once a caller talks to the agent. Try one yourself on the Test call page."
                   : "Try All to see everything in this workspace."}
               </p>
             </div>
           ) : (
-            <ul className="divide-y divide-zinc-800/60">
+            <ul className="divide-y divide-ink-800/60">
               {filtered.map((c) => (
                 <li key={c.id}>
                   <button
@@ -229,22 +230,22 @@ function CallsView() {
                     onClick={() => selectCall(c.id)}
                     className={`flex w-full flex-col gap-1 px-5 py-3.5 text-left transition ${
                       selectedId === c.id
-                        ? "bg-zinc-900"
-                        : "hover:bg-zinc-900/50"
+                        ? "bg-ink-900"
+                        : "hover:bg-ink-900/50"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2">
                         <StatusDot status={c.status} />
-                        <span className="truncate text-sm text-zinc-100">
+                        <span className="truncate text-sm text-ink-100">
                           {c.caller_identity}
                         </span>
                       </div>
-                      <span className="shrink-0 text-[11px] tabular-nums text-zinc-500">
+                      <span className="shrink-0 text-[11px] tabular-nums text-ink-500">
                         {formatRelative(c.started_at)}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 text-[11px] text-zinc-500">
+                    <div className="flex items-center gap-2 text-[11px] text-ink-500">
                       <span className="truncate font-mono">{c.livekit_room_id}</span>
                       <span>·</span>
                       <span className="tabular-nums">{formatDuration(c.duration_ms)}</span>
@@ -256,7 +257,7 @@ function CallsView() {
           )}
         </aside>
 
-        <section className="min-w-0 flex-1 overflow-y-auto bg-zinc-950">
+        <section className="min-w-0 flex-1 overflow-y-auto bg-ink-950">
           {selectedId === null ? (
             <EmptyState
               icon={<PhoneCall className="h-5 w-5" />}
@@ -264,7 +265,7 @@ function CallsView() {
               body="Select a call on the left to read its transcript."
             />
           ) : detailLoading || detail === null ? (
-            <div className="grid place-items-center py-16 text-sm text-zinc-500">
+            <div className="grid place-items-center py-16 text-sm text-ink-500">
               <Loader2 className="mb-2 h-5 w-5 animate-spin" />
               Loading call...
             </div>
@@ -317,7 +318,7 @@ function CallDetailPanel({
   const toolCount = call.tool_calls.length + (isLive ? liveTools.length : 0);
 
   return (
-    <div className="grid gap-8 px-10 py-8 lg:grid-cols-[1fr_280px]">
+    <div className="grid gap-8 px-4 py-8 sm:px-8 xl:grid-cols-[1fr_260px]">
       <article className="space-y-7">
         <header className="flex flex-wrap items-center gap-2">
           <StatusBadge status={call.status} />
@@ -327,17 +328,19 @@ function CallDetailPanel({
               Live
             </span>
           )}
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-100">
+          <h2 className="text-xl font-semibold tracking-tight text-ink-100">
             {call.caller_identity}
           </h2>
-          <span className="text-xs text-zinc-500">
+          <span className="text-xs text-ink-500">
             · {formatRelative(call.started_at)}
           </span>
         </header>
 
+        {isLive && <JoinCallPanel call={call} />}
+
         {(call.tool_calls.length > 0 || (isLive && liveTools.length > 0)) && (
           <section>
-            <h3 className="mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+            <h3 className="mb-2 text-[11px] font-medium uppercase tracking-wider text-ink-500">
               Tool calls · {toolCount}
             </h3>
             <ul className="space-y-2">
@@ -353,7 +356,7 @@ function CallDetailPanel({
         )}
 
         <section>
-          <h3 className="mb-3 flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+          <h3 className="mb-3 flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-ink-500">
             Transcript · {turns.length} {turns.length === 1 ? "turn" : "turns"}
             {isLive && (
               <span className="inline-flex items-center gap-1 text-accent-300">
@@ -363,7 +366,7 @@ function CallDetailPanel({
             )}
           </h3>
           {turns.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-zinc-800 px-4 py-10 text-center text-sm text-zinc-500">
+            <p className="rounded-xl border border-dashed border-ink-800 px-4 py-10 text-center text-sm text-ink-500">
               {isLive
                 ? "Waiting for the conversation to begin…"
                 : "No transcript captured. The caller may have hung up before speaking."}
@@ -398,7 +401,7 @@ function CallDetailPanel({
         </MetaRow>
         {call.outcome && (
           <MetaRow icon={<CheckCircle2 className="h-3.5 w-3.5" />} label="Outcome">
-            {call.outcome}
+            {call.outcome === "person_joined" ? "A person joined the call" : call.outcome}
           </MetaRow>
         )}
         {call.escalation_reason && (
@@ -407,7 +410,7 @@ function CallDetailPanel({
           </MetaRow>
         )}
         <MetaRow label="LiveKit room">
-          <span className="font-mono text-[11px] text-zinc-300">
+          <span className="font-mono text-[11px] text-ink-300">
             {call.livekit_room_id}
           </span>
         </MetaRow>
@@ -427,7 +430,7 @@ function TranscriptBubble({
       <div
         className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] ${
           isUser
-            ? "bg-zinc-800 text-zinc-300"
+            ? "bg-ink-800 text-ink-300"
             : "bg-accent-400/15 text-accent-300"
         }`}
       >
@@ -436,14 +439,14 @@ function TranscriptBubble({
       <div
         className={`max-w-[72%] rounded-xl border px-3.5 py-2.5 ${
           isUser
-            ? "border-zinc-800 bg-zinc-900/60 text-zinc-100"
-            : "border-accent-400/20 bg-accent-400/[0.06] text-zinc-100"
+            ? "border-ink-800 bg-ink-900/60 text-ink-100"
+            : "border-accent-400/20 bg-accent-400/[0.06] text-ink-100"
         }`}
       >
         <p className="whitespace-pre-wrap text-sm leading-5">{turn.text}</p>
         <p
           className={`mt-1 font-mono text-[10px] ${
-            isUser ? "text-zinc-500" : "text-accent-300/70"
+            isUser ? "text-ink-500" : "text-accent-400"
           }`}
         >
           {formatTs(turn.ts_ms)}
@@ -457,32 +460,32 @@ function ToolCallRow({ tc }: { tc: CallToolCall }) {
   const summaryArg = previewObject(tc.args_json);
   const summaryRes = previewObject(tc.result_json);
   return (
-    <li className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-3 text-xs">
+    <li className="rounded-lg border border-ink-800 bg-ink-900/40 p-3 text-xs">
       <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 font-mono font-medium text-zinc-100">
-          <Wrench className="h-3.5 w-3.5 text-zinc-500" />
+        <span className="flex items-center gap-1.5 font-mono font-medium text-ink-100">
+          <Wrench className="h-3.5 w-3.5 text-ink-500" />
           {tc.tool_name}
         </span>
-        <span className="flex items-center gap-2 text-zinc-500">
+        <span className="flex items-center gap-2 text-ink-500">
           <span className="font-mono tabular-nums">{tc.duration_ms}ms</span>
           {tc.status === "success" ? (
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
           ) : (
-            <AlertTriangle className="h-3.5 w-3.5 text-rose-400" />
+            <AlertTriangle className="h-3.5 w-3.5 text-rose-700" />
           )}
         </span>
       </div>
       {summaryArg && (
-        <p className="mt-1.5 font-mono text-[11px] text-zinc-400">
-          <span className="text-zinc-600">args</span> · {summaryArg}
+        <p className="mt-1.5 font-mono text-[11px] text-ink-400">
+          <span className="text-ink-600">args</span> · {summaryArg}
         </p>
       )}
       {summaryRes && (
-        <p className="font-mono text-[11px] text-zinc-400">
-          <span className="text-zinc-600">result</span> · {summaryRes}
+        <p className="font-mono text-[11px] text-ink-400">
+          <span className="text-ink-600">result</span> · {summaryRes}
         </p>
       )}
-      <p className="mt-1 font-mono text-[10px] text-zinc-600">at {formatTs(tc.ts_ms)}</p>
+      <p className="mt-1 font-mono text-[10px] text-ink-600">at {formatTs(tc.ts_ms)}</p>
     </li>
   );
 }
@@ -491,20 +494,20 @@ function LiveToolRow({ tc }: { tc: StreamedTool }) {
   return (
     <li className="rounded-lg border border-accent-400/20 bg-accent-400/[0.04] p-3 text-xs">
       <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 font-mono font-medium text-zinc-100">
+        <span className="flex items-center gap-1.5 font-mono font-medium text-ink-100">
           <Wrench className="h-3.5 w-3.5 text-accent-400" />
           {tc.tool_name}
         </span>
-        <span className="flex items-center gap-2 text-zinc-500">
+        <span className="flex items-center gap-2 text-ink-500">
           <span className="font-mono tabular-nums">{tc.duration_ms}ms</span>
           {tc.status === "success" ? (
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
           ) : (
-            <AlertTriangle className="h-3.5 w-3.5 text-rose-400" />
+            <AlertTriangle className="h-3.5 w-3.5 text-rose-700" />
           )}
         </span>
       </div>
-      <p className="mt-1 font-mono text-[10px] text-accent-300/70">
+      <p className="mt-1 font-mono text-[10px] text-accent-400">
         at {formatTs(tc.ts_ms)}
       </p>
     </li>
@@ -521,12 +524,12 @@ function MetaRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2">
-      <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+    <div className="rounded-lg border border-ink-800 bg-ink-900/40 px-3 py-2">
+      <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-ink-500">
         {icon}
         {label}
       </div>
-      <div className="mt-0.5 text-sm text-zinc-100">{children}</div>
+      <div className="mt-0.5 text-sm text-ink-100">{children}</div>
     </div>
   );
 }
@@ -536,19 +539,19 @@ function StatusDot({ status }: { status: CallStatus }) {
     status === "active"
       ? "bg-accent-400 animate-pulse-glow"
       : status === "completed"
-        ? "bg-emerald-400"
+        ? "bg-emerald-500"
         : status === "escalated"
-          ? "bg-violet-400"
-          : "bg-rose-400";
+          ? "bg-violet-500"
+          : "bg-rose-500";
   return <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${color}`} />;
 }
 
 function StatusBadge({ status }: { status: CallStatus }) {
   const styles: Record<CallStatus, string> = {
-    completed: "bg-emerald-500/10 text-emerald-300 border-emerald-500/30",
+    completed: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
     active: "bg-accent-400/10 text-accent-300 border-accent-400/30",
-    escalated: "bg-violet-500/10 text-violet-300 border-violet-500/30",
-    failed: "bg-rose-500/10 text-rose-300 border-rose-500/30",
+    escalated: "bg-violet-500/10 text-violet-700 border-violet-500/30",
+    failed: "bg-rose-500/10 text-rose-700 border-rose-500/30",
   };
   return (
     <span
@@ -569,11 +572,11 @@ function EmptyShell({
   cta?: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-3xl px-10 pb-16 pt-10">
-      <div className="grid place-items-center rounded-2xl border border-zinc-800 bg-zinc-900/30 py-20 text-center">
-        <PhoneCall className="mb-3 h-6 w-6 text-zinc-600" />
-        <h2 className="text-base font-medium text-zinc-200">{title}</h2>
-        {body && <p className="mt-1 max-w-sm text-sm text-zinc-500">{body}</p>}
+    <div className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-8">
+      <div className="grid place-items-center rounded-2xl border border-ink-800 bg-ink-900/30 py-20 text-center">
+        <PhoneCall className="mb-3 h-6 w-6 text-ink-600" />
+        <h2 className="text-base font-medium text-ink-200">{title}</h2>
+        {body && <p className="mt-1 max-w-sm text-sm text-ink-500">{body}</p>}
         {cta}
       </div>
     </div>
@@ -591,11 +594,11 @@ function EmptyState({
 }) {
   return (
     <div className="grid place-items-center py-20 text-center">
-      <div className="mb-3 grid h-12 w-12 place-items-center rounded-full border border-zinc-800 bg-zinc-900/60 text-zinc-500">
+      <div className="mb-3 grid h-12 w-12 place-items-center rounded-full border border-ink-800 bg-ink-900/60 text-ink-500">
         {icon}
       </div>
-      <h2 className="text-base font-medium text-zinc-100">{title}</h2>
-      <p className="mt-1 max-w-sm text-sm text-zinc-500">{body}</p>
+      <h2 className="text-base font-medium text-ink-100">{title}</h2>
+      <p className="mt-1 max-w-sm text-sm text-ink-500">{body}</p>
     </div>
   );
 }

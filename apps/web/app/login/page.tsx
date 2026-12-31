@@ -1,197 +1,130 @@
 "use client";
 
-import { FormEvent, useEffect, useState, useTransition } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { PhoneCall } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
+
+const STEPS = [
+  {
+    title: "It answers from documents",
+    body: "Ask about prices, rules or opening hours. The agent looks them up first. If the answer is not there, it says so.",
+  },
+  {
+    title: "It gets things done",
+    body: "It takes a booking step by step, repeats it back and saves it. It can also find a booking by name.",
+  },
+  {
+    title: "It brings in a person",
+    body: "Ask for a person and the team sees it at once. Someone joins the same call and the agent steps back.",
+  },
+];
+
+const REPO = "https://github.com/esmael-Abdlkadr/voice-agent-reception";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login, status } = useAuth();
-  const [email, setEmail] = useState("admin@voiceops.dev");
-  const [password, setPassword] = useState("voiceops-dev");
+  const { login, startDemo, status } = useAuth();
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    if (status === "authenticated") router.replace("/");
+    if (status === "authenticated") router.replace("/call");
   }, [router, status]);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      setBusy(false);
+    }
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError("");
-    startTransition(async () => {
-      try {
-        await login(email, password);
-        router.replace("/");
-      } catch {
-        setError("Login failed. Check the email, password, and that the API is running.");
-      }
-    });
+    const form = new FormData(event.currentTarget);
+    run(() => login(String(form.get("email")), String(form.get("password"))));
   }
 
   return (
-    <main className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
-      <HeroPane />
+    <main className="mx-auto max-w-5xl px-5 pb-20 sm:px-8">
+      <header className="flex items-center justify-between py-6 text-sm">
+        <span className="font-semibold tracking-tight">VoiceOps</span>
+        <a href={REPO} className="text-ink-400 transition hover:text-ink-100">
+          Code
+        </a>
+      </header>
 
-      <section className="relative flex items-center justify-center bg-zinc-950 px-6 py-10">
-        <div className="w-full max-w-sm">
-          <div className="mb-12 flex items-center gap-2 lg:hidden">
-            <Mark />
-            <span className="text-base font-medium tracking-tight">VoiceOps</span>
-          </div>
-
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
-            Sign in
-          </h1>
-          <p className="mt-1.5 text-sm text-zinc-400">
-            Use your operator credentials.
+      <section className="py-14 sm:py-24">
+        <h1 className="max-w-3xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">
+          An AI receptionist you can call right now.
+        </h1>
+        <p className="mt-6 max-w-xl text-lg leading-8 text-ink-400">
+          Talk to Maya at The Grand Plaza, a made-up hotel. Ask about rooms, make a booking,
+          or ask for a person.
+        </p>
+        <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <button
+            type="button"
+            onClick={() => run(startDemo)}
+            disabled={busy}
+            className="flex items-center gap-2.5 rounded-full bg-accent-400 px-6 py-3.5 text-base font-medium text-white transition hover:bg-accent-300 disabled:opacity-60"
+          >
+            <PhoneCall className="h-5 w-5" />
+            {busy ? "Opening" : "Try it without an account"}
+          </button>
+          <p className="max-w-xs text-sm text-ink-500">
+            Free. Calls last up to 3 minutes, with a small daily limit.
           </p>
-
-          <form onSubmit={submit} className="mt-9 space-y-5">
-            <div>
-              <label
-                className="block text-[11px] font-medium uppercase tracking-wider text-zinc-500"
-                htmlFor="email"
-              >
-                Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="username"
-                className="mt-2 w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-accent-400/60 focus:shadow-glow"
-              />
-            </div>
-
-            <div>
-              <label
-                className="block text-[11px] font-medium uppercase tracking-wider text-zinc-500"
-                htmlFor="password"
-              >
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                className="mt-2 w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-accent-400/60 focus:shadow-glow"
-              />
-            </div>
-
-            {error && (
-              <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
-                {error}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={isPending}
-              className="group flex w-full items-center justify-center gap-1.5 rounded-lg bg-accent-400 px-4 py-2.5 text-sm font-medium text-zinc-950 transition hover:bg-accent-300 disabled:opacity-60"
-            >
-              {isPending ? "Signing in..." : "Continue"}
-              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
-            </button>
-          </form>
-
-          <div className="mt-10 border-t border-zinc-900 pt-5">
-            <p className="font-mono text-[11px] text-zinc-600">dev seed accounts</p>
-            <div className="mt-1.5 space-y-1 font-mono text-[11px] text-zinc-500">
-              <p>
-                <span className="text-zinc-400">superuser</span> · admin@voiceops.dev ·
-                voiceops-dev
-              </p>
-              <p>
-                <span className="text-zinc-400">admin</span> · manager@voiceops.dev ·
-                manager-dev
-              </p>
-              <p>
-                <span className="text-zinc-400">viewer</span> · viewer@voiceops.dev ·
-                viewer-dev
-              </p>
-            </div>
-          </div>
         </div>
+        {error && (
+          <p role="alert" className="mt-5 text-sm text-rose-700">
+            {error}
+          </p>
+        )}
       </section>
+
+      <section className="grid gap-10 border-t border-ink-800 py-12 sm:grid-cols-3">
+        {STEPS.map((step) => (
+          <div key={step.title}>
+            <h2 className="font-medium">{step.title}</h2>
+            <p className="mt-2 text-sm leading-6 text-ink-400">{step.body}</p>
+          </div>
+        ))}
+      </section>
+
+      <details className="border-t border-ink-800 pt-6 text-sm">
+        <summary className="cursor-pointer text-ink-400 hover:text-ink-100">Team sign-in</summary>
+        <form onSubmit={submit} className="mt-5 grid max-w-sm gap-4">
+          <label className="grid gap-1.5 text-ink-300">
+            Email
+            <input name="email" type="email" required autoComplete="username" className={INPUT} />
+          </label>
+          <label className="grid gap-1.5 text-ink-300">
+            Password
+            <input
+              name="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              className={INPUT}
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={busy}
+            className="w-fit rounded-lg border border-ink-700 px-4 py-2.5 font-medium transition hover:bg-ink-900 disabled:opacity-60"
+          >
+            Sign in
+          </button>
+        </form>
+      </details>
     </main>
   );
 }
 
-function HeroPane() {
-  const bars = [
-    14, 28, 18, 42, 22, 56, 34, 70, 28, 48, 16, 36, 22, 60, 38, 52, 24, 44, 18,
-    32, 14, 22,
-  ];
-
-  return (
-    <section className="relative hidden overflow-hidden border-r border-zinc-900 bg-zinc-950 lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-12">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -left-32 top-0 h-[36rem] w-[36rem] rounded-full bg-accent-500/[0.08] blur-[110px]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute bottom-0 right-0 h-[28rem] w-[28rem] rounded-full bg-accent-400/[0.05] blur-[110px]"
-      />
-
-      <div className="relative flex items-center gap-2.5">
-        <Mark />
-        <span className="text-base font-medium tracking-tight">VoiceOps</span>
-      </div>
-
-      <div className="relative max-w-xl">
-        <p className="mb-4 inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em] text-accent-400">
-          <span className="h-1.5 w-1.5 rounded-full bg-accent-400 animate-pulse-glow" />
-          Voice-AI Ops Console
-        </p>
-        <h2 className="text-4xl font-semibold leading-[1.1] tracking-tight text-zinc-100 lg:text-5xl">
-          Every customer call,
-          <br />
-          <span className="text-zinc-500">answered, captured, searchable.</span>
-        </h2>
-        <p className="mt-5 max-w-md text-sm leading-relaxed text-zinc-400">
-          Run AI voice agents for your clients. Watch live calls, configure
-          personas, ground answers in their knowledge base, review every
-          transcript — from one console.
-        </p>
-      </div>
-
-      <div className="relative">
-        <div className="mb-3 flex items-end gap-1 text-zinc-700">
-          {bars.map((h, i) => (
-            <span
-              key={i}
-              className="w-1 rounded-full bg-current"
-              style={{
-                height: `${h}px`,
-                background:
-                  i % 5 === 0
-                    ? "rgba(34, 211, 238, 0.5)"
-                    : "rgb(63, 63, 70)",
-              }}
-            />
-          ))}
-        </div>
-        <div className="flex items-center gap-6 font-mono text-[11px] text-zinc-600">
-          <span>Groq · LLM</span>
-          <span>Deepgram · STT</span>
-          <span>Cartesia · TTS</span>
-          <span>LiveKit · transport</span>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Mark() {
-  return (
-    <div className="grid h-8 w-8 place-items-center rounded-md bg-gradient-to-br from-accent-400 to-accent-600 text-sm font-bold text-zinc-950">
-      V
-    </div>
-  );
-}
+const INPUT =
+  "rounded-lg border border-ink-800 bg-white px-3 py-2.5 text-ink-100 outline-none transition focus:border-accent-400/60 focus:shadow-glow";

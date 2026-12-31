@@ -2,7 +2,6 @@ import type { Config } from "tailwindcss";
 
 const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./lib/**/*.{ts,tsx}"],
-  darkMode: "class",
   theme: {
     extend: {
       fontFamily: {
@@ -10,30 +9,33 @@ const config: Config = {
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       colors: {
+        ink: {
+          100: "#15211d",
+          200: "#24312c",
+          300: "#3d4c46",
+          400: "#53635d",
+          500: "#66756f",
+          600: "#8b9993",
+          700: "#c3cec9",
+          800: "#dfe6e2",
+          900: "#f0f4f2",
+          950: "#fbfcfb",
+        },
         accent: {
-          DEFAULT: "#22d3ee",
-          50: "#ecfeff",
-          100: "#cffafe",
-          200: "#a5f3fc",
-          300: "#67e8f9",
-          400: "#22d3ee",
-          500: "#06b6d4",
-          600: "#0891b2",
-          900: "#164e63",
-          950: "#083344",
+          DEFAULT: "#0f766e",
+          300: "#115e59",
+          400: "#0f766e",
+          500: "#14b8a6",
+          600: "#134e4a",
         },
       },
       boxShadow: {
-        glow: "0 0 0 1px rgba(34, 211, 238, 0.4), 0 0 24px -2px rgba(34, 211, 238, 0.25)",
-      },
-      backgroundImage: {
-        "hero-grid":
-          "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.04) 1px, transparent 0)",
+        glow: "0 0 0 3px rgba(15, 118, 110, 0.14)",
       },
       keyframes: {
         "pulse-glow": {
-          "0%, 100%": { opacity: "1", boxShadow: "0 0 0 0 rgba(34,211,238,0.55)" },
-          "50%": { opacity: "0.85", boxShadow: "0 0 0 6px rgba(34,211,238,0.0)" },
+          "0%, 100%": { opacity: "1", boxShadow: "0 0 0 0 rgba(15,118,110,0.45)" },
+          "50%": { opacity: "0.85", boxShadow: "0 0 0 6px rgba(15,118,110,0)" },
         },
       },
       animation: {

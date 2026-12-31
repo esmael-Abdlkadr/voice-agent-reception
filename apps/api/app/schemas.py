@@ -8,7 +8,9 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+from app.config import LLM_MODELS
 
 WorkspaceRole = Literal["owner", "admin", "viewer"]
 
@@ -26,6 +28,7 @@ class UserPublic(BaseModel):
     name: str
     status: str
     is_superuser: bool
+    is_guest: bool
     created_at: datetime
 
 
@@ -109,24 +112,34 @@ class CurrentUserContext(BaseModel):
     workspaces: list[WorkspaceSummary]
 
 
+def _known_model(value: str | None) -> str | None:
+    if value is not None and value not in LLM_MODELS:
+        raise ValueError(f"llm_model must be one of: {', '.join(LLM_MODELS)}")
+    return value
+
+
 class AgentCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
-    persona_prompt: str = ""
-    greeting: str = ""
-    voice_id: str = ""
-    voice_provider: str = "cartesia"
-    llm_model: str = "llama-3.1-8b-instant"
+    persona_prompt: str = Field(default="", max_length=6000)
+    greeting: str = Field(default="", max_length=400)
+    voice_id: str = Field(default="", max_length=128)
+    voice_provider: str = Field(default="cartesia", max_length=64)
+    llm_model: str = LLM_MODELS[0]
     is_active: bool = True
+
+    _check_model = field_validator("llm_model")(_known_model)
 
 
 class AgentUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=255)
-    persona_prompt: Optional[str] = None
-    greeting: Optional[str] = None
-    voice_id: Optional[str] = None
-    voice_provider: Optional[str] = None
+    persona_prompt: Optional[str] = Field(default=None, max_length=6000)
+    greeting: Optional[str] = Field(default=None, max_length=400)
+    voice_id: Optional[str] = Field(default=None, max_length=128)
+    voice_provider: Optional[str] = Field(default=None, max_length=64)
     llm_model: Optional[str] = None
     is_active: Optional[bool] = None
+
+    _check_model = field_validator("llm_model")(_known_model)
 
 
 class AgentDetail(BaseModel):
@@ -302,11 +315,11 @@ class CallSummary(BaseModel):
     ended_at: Optional[datetime]
     status: str
     outcome: Optional[str]
+    escalation_reason: Optional[str]
     duration_ms: Optional[int]
 
 
 class CallDetail(CallSummary):
-    escalation_reason: Optional[str]
     recording_url: Optional[str]
     turns: list[CallTurnPublic]
     tool_calls: list[CallToolCallPublic]
@@ -315,22 +328,29 @@ class CallDetail(CallSummary):
 class CallStreamEvent(BaseModel):
     """A single live event the worker emits while a call is in progress.
 
-    `kind="turn"` carries role/text and is persisted to the DB immediately
-    so a mid-call page refresh still shows the partial transcript. The
-    end-of-call upsert later replaces the turn list with the canonical one.
-
-    `kind="tool_call"` is published to the live stream only (the canonical
-    tool-call records are written by the end-of-call upsert).
+    `turn` is saved at once, so a refresh in the middle of a call still shows
+    the transcript. `tool_call` only goes to the live stream. `escalation`
+    marks the running call as waiting for a person.
     """
 
     livekit_room_id: str
-    kind: Literal["turn", "tool_call"]
+    kind: Literal["turn", "tool_call", "escalation"]
     ts_ms: int = Field(ge=0)
     role: Optional[TurnRole] = None
-    text: Optional[str] = None
+    text: Optional[str] = Field(default=None, max_length=8000)
     tool_name: Optional[str] = None
     status: Optional[Literal["success", "error"]] = None
     duration_ms: int = Field(ge=0, default=0)
+
+
+class RoomToken(BaseModel):
+    """Everything a browser needs to enter a call."""
+
+    token: str
+    url: str
+    room: str
+    identity: str
+    max_seconds: Optional[int] = None
 
 
 class PhoneNumberCreate(BaseModel):
@@ -374,12 +394,12 @@ class ResolvedNumber(BaseModel):
 
 class ReservationCreate(BaseModel):
     guest_name: str = Field(min_length=1, max_length=255)
-    guest_phone: Optional[str] = None
+    guest_phone: Optional[str] = Field(default=None, max_length=32)
     check_in: date
     check_out: date
-    room_type: str = ""
+    room_type: str = Field(default="", max_length=128)
     num_guests: int = Field(default=1, ge=1, le=20)
-    notes: str = ""
+    notes: str = Field(default="", max_length=1000)
     call_id: Optional[int] = None
 
 

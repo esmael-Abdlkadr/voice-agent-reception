@@ -159,7 +159,7 @@ def upgrade() -> None:
     )
     op.create_index(op.f('ix_call_turns_call_id'), 'call_turns', ['call_id'], unique=False)
     op.create_index('ix_call_turns_call_ts', 'call_turns', ['call_id', 'ts_ms'], unique=False)
-    op.drop_table('voice_agent_records')
+    op.execute('DROP TABLE IF EXISTS voice_agent_records')
     # ### end Alembic commands ###
 
 

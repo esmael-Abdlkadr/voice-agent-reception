@@ -1,7 +1,7 @@
 """Auth endpoints: login + current-user context."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -14,14 +14,24 @@ from app.schemas import (
     UserPublic,
     WorkspaceSummary,
 )
-from app.services import auth_service
+from app.services import auth_service, demo, usage
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, session: Session = Depends(get_session)) -> TokenResponse:
+def login(
+    payload: LoginRequest, request: Request, session: Session = Depends(get_session)
+) -> TokenResponse:
+    usage.take(session, "login", usage.visitor_key(request), 40, 2000, "sign-in tries")
     token, user = auth_service.login(session, payload.email, payload.password)
+    return TokenResponse(access_token=token, user=UserPublic.model_validate(user))
+
+
+@router.post("/demo", response_model=TokenResponse)
+def start_demo(request: Request, session: Session = Depends(get_session)) -> TokenResponse:
+    demo.limit_sessions(session, request)
+    token, user = demo.start_session(session)
     return TokenResponse(access_token=token, user=UserPublic.model_validate(user))
 
 

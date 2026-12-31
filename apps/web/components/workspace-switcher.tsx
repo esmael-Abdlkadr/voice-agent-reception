@@ -43,42 +43,42 @@ export function WorkspaceSwitcher() {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="group flex w-full items-center gap-2.5 rounded-lg border border-zinc-800 bg-zinc-900/60 px-2.5 py-2 text-left text-sm transition hover:border-zinc-700 hover:bg-zinc-900"
+        className="group flex w-full items-center gap-2.5 rounded-lg border border-ink-800 bg-ink-900/60 px-2.5 py-2 text-left text-sm transition hover:border-ink-700 hover:bg-ink-900"
       >
-        <div className="grid h-7 w-7 place-items-center rounded-md bg-zinc-800 text-zinc-300">
+        <div className="grid h-7 w-7 place-items-center rounded-md bg-ink-800 text-ink-300">
           <Building2 className="h-3.5 w-3.5" />
         </div>
         <div className="min-w-0 flex-1">
           {current ? (
             <>
-              <div className="truncate text-[13px] font-medium text-zinc-100">
+              <div className="truncate text-[13px] font-medium text-ink-100">
                 {current.name}
               </div>
-              <div className="truncate text-[10px] uppercase tracking-wider text-zinc-500">
+              <div className="truncate text-[10px] uppercase tracking-wider text-ink-500">
                 {current.role}
               </div>
             </>
           ) : (
             <>
-              <div className="truncate text-[13px] font-medium text-zinc-300">
+              <div className="truncate text-[13px] font-medium text-ink-300">
                 No workspace
               </div>
-              <div className="truncate text-[10px] uppercase tracking-wider text-zinc-500">
+              <div className="truncate text-[10px] uppercase tracking-wider text-ink-500">
                 {workspaces.length === 0 ? "create one" : "select"}
               </div>
             </>
           )}
         </div>
-        <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+        <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-ink-500" />
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900 p-1 shadow-xl shadow-black/40"
+          className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-lg border border-ink-800 bg-ink-900 p-1 shadow-xl shadow-black/40"
         >
           {workspaces.length === 0 ? (
-            <div className="px-3 py-2 text-xs text-zinc-500">
+            <div className="px-3 py-2 text-xs text-ink-500">
               You have no workspaces yet.
             </div>
           ) : (
@@ -95,16 +95,16 @@ export function WorkspaceSwitcher() {
                   }}
                   className={`flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm transition ${
                     active
-                      ? "bg-zinc-800 text-zinc-100"
-                      : "text-zinc-300 hover:bg-zinc-800/60"
+                      ? "bg-ink-800 text-ink-100"
+                      : "text-ink-300 hover:bg-ink-800/60"
                   }`}
                 >
-                  <div className="grid h-6 w-6 place-items-center rounded-md bg-zinc-800/80 text-zinc-400">
+                  <div className="grid h-6 w-6 place-items-center rounded-md bg-ink-800/80 text-ink-400">
                     <Building2 className="h-3 w-3" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[13px] font-medium">{w.name}</div>
-                    <div className="truncate text-[10px] uppercase tracking-wider text-zinc-500">
+                    <div className="truncate text-[10px] uppercase tracking-wider text-ink-500">
                       {w.role}
                     </div>
                   </div>
@@ -115,7 +115,7 @@ export function WorkspaceSwitcher() {
           )}
           {canCreateWorkspace && (
             <>
-              <div className="my-1 border-t border-zinc-800" />
+              <div className="my-1 border-t border-ink-800" />
               <button
                 type="button"
                 role="menuitem"
@@ -123,9 +123,9 @@ export function WorkspaceSwitcher() {
                   setOpen(false);
                   openNewWorkspaceModal();
                 }}
-                className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-zinc-300 transition hover:bg-zinc-800/60"
+                className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-ink-300 transition hover:bg-ink-800/60"
               >
-                <Plus className="h-4 w-4 text-zinc-500" />
+                <Plus className="h-4 w-4 text-ink-500" />
                 New workspace
               </button>
             </>

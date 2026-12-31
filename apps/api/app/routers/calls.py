@@ -2,8 +2,8 @@
 
 The voice-agent worker POSTs an "active" Call at session start, then POSTs
 again at session end with the full transcript. Same endpoint, upsert by
-livekit_room_id. Each create or material update fans out to the live event
-stream so the Live dashboard can update without polling.
+livekit_room_id. Each create or update also writes a live event, which the
+dashboard receives over server-sent events.
 """
 from __future__ import annotations
 
@@ -13,21 +13,12 @@ from sqlalchemy.orm import Session
 
 from app.db import get_session
 from app.models import Agent, Call, CallToolCall, CallTurn, User, Workspace
-from app.schemas import CallCreate, CallDetail, CallStreamEvent, CallSummary
+from app.schemas import CallCreate, CallDetail, CallStreamEvent, CallSummary, RoomToken
 from app.services import auth_service
-from app.services.events import publish_threadsafe
+from app.services.events import publish, publish_call
+from app.services.rooms import operator_token
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/calls", tags=["calls"])
-
-
-def _publish_call(workspace_id: int, call: Call) -> None:
-    publish_threadsafe(
-        {
-            "type": "call",
-            "workspace_id": workspace_id,
-            "data": CallSummary.model_validate(call).model_dump(mode="json"),
-        }
-    )
 
 
 @router.get("", response_model=list[CallSummary])
@@ -132,9 +123,10 @@ def upsert_call(
                 )
             )
 
+    session.flush()
+    publish_call(session, call)
     session.commit()
     session.refresh(call)
-    _publish_call(workspace.id, call)
     return CallDetail.model_validate(call)
 
 
@@ -142,12 +134,36 @@ def upsert_call(
 def get_call(
     call_id: int,
     workspace: Workspace = Depends(auth_service.require_workspace_role("viewer")),
+    viewer: User = Depends(auth_service.current_user),
     session: Session = Depends(get_session),
 ) -> CallDetail:
     call = session.get(Call, call_id)
-    if call is None or call.workspace_id != workspace.id:
+    if (
+        call is None
+        or call.workspace_id != workspace.id
+        or not (
+            call.owner_user_id == viewer.id
+            or auth_service.is_workspace_manager(session, viewer, workspace.id)
+        )
+    ):
         raise HTTPException(status_code=404, detail="Call not found")
     return CallDetail.model_validate(call)
+
+
+@router.post("/{call_id}/join", response_model=RoomToken)
+def join_call(
+    call_id: int,
+    workspace: Workspace = Depends(auth_service.require_workspace_role("admin")),
+    operator: User = Depends(auth_service.current_user),
+    session: Session = Depends(get_session),
+) -> RoomToken:
+    """Put a person on a running call. The voice agent steps back when they arrive."""
+    call = session.get(Call, call_id)
+    if call is None or call.workspace_id != workspace.id:
+        raise HTTPException(status_code=404, detail="Call not found")
+    if call.status != "active":
+        raise HTTPException(status_code=409, detail="This call has already ended")
+    return operator_token(call.livekit_room_id, operator)
 
 
 @router.post("/stream", status_code=status.HTTP_202_ACCEPTED)
@@ -182,32 +198,28 @@ def stream_event(
                 audio_ms=None,
             )
         )
-        session.commit()
-        publish_threadsafe(
-            {
-                "type": "call_turn",
-                "workspace_id": workspace.id,
-                "call_id": call.id,
-                "data": {
-                    "role": payload.role,
-                    "text": payload.text,
-                    "ts_ms": payload.ts_ms,
-                },
-            }
+        publish(
+            session,
+            call,
+            "call_turn",
+            {"role": payload.role, "text": payload.text, "ts_ms": payload.ts_ms},
         )
     elif payload.kind == "tool_call" and payload.tool_name:
-        publish_threadsafe(
+        publish(
+            session,
+            call,
+            "call_tool",
             {
-                "type": "call_tool",
-                "workspace_id": workspace.id,
-                "call_id": call.id,
-                "data": {
-                    "tool_name": payload.tool_name,
-                    "status": payload.status or "success",
-                    "ts_ms": payload.ts_ms,
-                    "duration_ms": payload.duration_ms,
-                },
-            }
+                "tool_name": payload.tool_name,
+                "status": payload.status or "success",
+                "ts_ms": payload.ts_ms,
+                "duration_ms": payload.duration_ms,
+            },
         )
+    elif payload.kind == "escalation":
+        call.escalation_reason = payload.text or "The caller asked for a person"
+        session.flush()
+        publish_call(session, call)
 
+    session.commit()
     return {"ok": True}

@@ -8,7 +8,7 @@ import type {
   Reservation,
   KnowledgeDoc,
   KnowledgeSearchResponse,
-  LiveKitTokenResponse,
+  RoomToken,
   LoginResponse,
   PhoneNumber,
   PhoneNumberCreate,
@@ -31,6 +31,11 @@ export function getStoredToken(): string {
   return window.localStorage.getItem(AUTH_TOKEN_KEY) ?? "";
 }
 
+export function eventStreamUrl(): string | null {
+  const token = getStoredToken();
+  return token ? `${API_BASE_URL}/events?token=${encodeURIComponent(token)}` : null;
+}
+
 export function storeToken(token: string): void {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(AUTH_TOKEN_KEY, token);
@@ -39,6 +44,15 @@ export function storeToken(token: string): void {
 export function clearStoredToken(): void {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(AUTH_TOKEN_KEY);
+}
+
+async function toError(response: Response): Promise<Error> {
+  if (response.status === 401) clearStoredToken();
+  const body = await response.json().catch(() => null);
+  const detail = body?.detail;
+  if (typeof detail === "string") return new Error(detail);
+  if (Array.isArray(detail) && detail[0]?.msg) return new Error(detail[0].msg);
+  return new Error("The server did not answer as expected. Please try again.");
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -53,11 +67,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     cache: "no-store",
   });
 
-  if (!response.ok) {
-    if (response.status === 401) clearStoredToken();
-    const body = await response.text().catch(() => "");
-    throw new Error(`API ${response.status}: ${body || response.statusText}`);
-  }
+  if (!response.ok) throw await toError(response);
 
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
@@ -69,6 +79,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
+  startDemo: () => request<LoginResponse>("/auth/demo", { method: "POST" }),
   me: () => request<CurrentUserContext>("/auth/me"),
 
   listWorkspaces: () => request<WorkspaceSummary[]>("/workspaces"),
@@ -120,11 +131,7 @@ export const api = {
         cache: "no-store",
       }
     );
-    if (!response.ok) {
-      if (response.status === 401) clearStoredToken();
-      const body = await response.text().catch(() => "");
-      throw new Error(`API ${response.status}: ${body || response.statusText}`);
-    }
+    if (!response.ok) throw await toError(response);
     return (await response.json()) as KnowledgeDoc;
   },
   getKnowledge: (workspaceId: number, docId: number) =>
@@ -146,6 +153,11 @@ export const api = {
     request<CallSummary[]>(`/workspaces/${workspaceId}/calls`),
   getCall: (workspaceId: number, callId: number) =>
     request<CallDetail>(`/workspaces/${workspaceId}/calls/${callId}`),
+
+  joinCall: (workspaceId: number, callId: number) =>
+    request<RoomToken>(`/workspaces/${workspaceId}/calls/${callId}/join`, {
+      method: "POST",
+    }),
 
   listTools: (workspaceId: number) =>
     request<Tool[]>(`/workspaces/${workspaceId}/tools`),
@@ -207,12 +219,8 @@ export const api = {
       { method: "PATCH", body: JSON.stringify(payload) }
     ),
 
-  livekitToken: (params: {
-    workspace_id: number;
-    agent_id?: number;
-    identity?: string;
-  }) =>
-    request<LiveKitTokenResponse>("/livekit/token", {
+  startCall: (params: { workspace_id: number; agent_id?: number }) =>
+    request<RoomToken>("/livekit/token", {
       method: "POST",
       body: JSON.stringify(params),
     }),

@@ -52,7 +52,7 @@ function ReservationsView() {
             <button
               type="button"
               onClick={openNewWorkspaceModal}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-zinc-950 transition hover:bg-accent-300"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent-400 px-3.5 py-2 text-sm font-medium text-ink-950 transition hover:bg-accent-300"
             >
               <Plus className="h-4 w-4" />
               Create workspace
@@ -84,19 +84,19 @@ function ReservationsView() {
   );
 
   return (
-    <div className="mx-auto max-w-4xl px-10 pb-16 pt-10">
+    <div className="mx-auto max-w-4xl px-4 pb-16 pt-8 sm:px-8">
       <header className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink-100">
           Reservations
         </h1>
-        <p className="mt-1 max-w-xl text-sm text-zinc-400">
+        <p className="mt-1 max-w-xl text-sm text-ink-400">
           Room reservation requests taken by the concierge. Confirm or cancel
           each one.
         </p>
       </header>
 
       {error && (
-        <p className="mb-5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+        <p className="mb-5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700">
           {error}
         </p>
       )}
@@ -105,7 +105,7 @@ function ReservationsView() {
 
       {requested.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-amber-300/80">
+          <h2 className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-amber-800">
             Awaiting confirmation · {requested.length}
           </h2>
           <ul className="space-y-2">
@@ -122,16 +122,16 @@ function ReservationsView() {
       )}
 
       <section className="mb-8">
-        <h2 className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-500">
+        <h2 className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-500">
           Confirmed & upcoming · {confirmed.filter((r) => new Date(r.check_out).getTime() >= now).length}
         </h2>
         {items === null ? (
-          <p className="text-sm text-zinc-500">Loading...</p>
+          <p className="text-sm text-ink-500">Loading...</p>
         ) : active.filter((r) => r.status === "confirmed").length === 0 ? (
-          <div className="grid place-items-center rounded-2xl border border-dashed border-zinc-800 px-6 py-12 text-center">
-            <BedDouble className="mb-2 h-5 w-5 text-zinc-600" />
-            <p className="text-sm text-zinc-300">No confirmed reservations</p>
-            <p className="mt-1 text-xs text-zinc-500">
+          <div className="grid place-items-center rounded-2xl border border-dashed border-ink-800 px-6 py-12 text-center">
+            <BedDouble className="mb-2 h-5 w-5 text-ink-600" />
+            <p className="text-sm text-ink-300">No confirmed reservations</p>
+            <p className="mt-1 text-xs text-ink-500">
               Requests the concierge takes appear above for you to confirm.
             </p>
           </div>
@@ -152,7 +152,7 @@ function ReservationsView() {
 
       {other.length > 0 && (
         <section>
-          <h2 className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-500">
+          <h2 className="mb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-500">
             Past & cancelled · {other.length}
           </h2>
           <ul className="space-y-2 opacity-60">
@@ -190,17 +190,17 @@ function ResRow({
   onCancel?: () => void;
 }) {
   return (
-    <li className="flex items-center gap-4 rounded-xl border border-zinc-800 bg-zinc-900/30 px-4 py-3">
-      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-zinc-800 text-accent-400">
+    <li className="flex items-center gap-4 rounded-xl border border-ink-800 bg-ink-900/30 px-4 py-3">
+      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-ink-800 text-accent-400">
         <BedDouble className="h-4 w-4" />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 text-sm text-zinc-100">
-          <User className="h-3.5 w-3.5 text-zinc-500" />
+        <div className="flex items-center gap-2 text-sm text-ink-100">
+          <User className="h-3.5 w-3.5 text-ink-500" />
           {r.guest_name}
-          {r.room_type && <span className="text-zinc-500">· {r.room_type}</span>}
+          {r.room_type && <span className="text-ink-500">· {r.room_type}</span>}
         </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-zinc-500">
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-ink-500">
           <span className="flex items-center gap-1">
             <CalendarDays className="h-3 w-3" />
             {fmtDate(r.check_in)} → {fmtDate(r.check_out)} ({nights(r.check_in, r.check_out)}n)
@@ -223,7 +223,7 @@ function ResRow({
         <button
           type="button"
           onClick={onConfirm}
-          className="rounded-lg border border-emerald-500/30 px-2.5 py-1.5 text-xs text-emerald-300 transition hover:bg-emerald-500/10"
+          className="rounded-lg border border-emerald-500/30 px-2.5 py-1.5 text-xs text-emerald-700 transition hover:bg-emerald-500/10"
         >
           Confirm
         </button>
@@ -232,7 +232,7 @@ function ResRow({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-lg border border-zinc-800 px-2.5 py-1.5 text-xs text-zinc-300 transition hover:border-rose-500/40 hover:text-rose-300"
+          className="rounded-lg border border-ink-800 px-2.5 py-1.5 text-xs text-ink-300 transition hover:border-rose-500/40 hover:text-rose-700"
         >
           Cancel
         </button>
@@ -243,9 +243,9 @@ function ResRow({
 
 function StatusPill({ status }: { status: string }) {
   const styles: Record<string, string> = {
-    requested: "bg-amber-500/10 text-amber-300 border-amber-500/30",
-    confirmed: "bg-emerald-500/10 text-emerald-300 border-emerald-500/30",
-    cancelled: "bg-rose-500/10 text-rose-300 border-rose-500/30",
+    requested: "bg-amber-500/10 text-amber-800 border-amber-500/30",
+    confirmed: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
+    cancelled: "bg-rose-500/10 text-rose-700 border-rose-500/30",
   };
   return (
     <span
@@ -266,11 +266,11 @@ function EmptyShell({
   cta?: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-3xl px-10 pb-16 pt-10">
-      <div className="grid place-items-center rounded-2xl border border-zinc-800 bg-zinc-900/30 py-20 text-center">
-        <BedDouble className="mb-3 h-6 w-6 text-zinc-600" />
-        <h2 className="text-base font-medium text-zinc-200">{title}</h2>
-        {body && <p className="mt-1 max-w-sm text-sm text-zinc-500">{body}</p>}
+    <div className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-8">
+      <div className="grid place-items-center rounded-2xl border border-ink-800 bg-ink-900/30 py-20 text-center">
+        <BedDouble className="mb-3 h-6 w-6 text-ink-600" />
+        <h2 className="text-base font-medium text-ink-200">{title}</h2>
+        {body && <p className="mt-1 max-w-sm text-sm text-ink-500">{body}</p>}
         {cta}
       </div>
     </div>

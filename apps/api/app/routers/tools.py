@@ -27,6 +27,7 @@ from app.schemas import (
     ToolUpdate,
 )
 from app.services import auth_service
+from app.services.safe_url import check_webhook_url
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/tools", tags=["tools"])
 
@@ -46,7 +47,12 @@ def list_tools(
     return [ToolDetail.model_validate(t) for t in tools]
 
 
-@router.post("", response_model=ToolDetail, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=ToolDetail,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(auth_service.require_full_account)],
+)
 def create_tool(
     payload: ToolCreate,
     workspace: Workspace = Depends(auth_service.require_workspace_role("admin")),
@@ -59,6 +65,7 @@ def create_tool(
         raise HTTPException(
             status_code=409, detail=f"Tool name {payload.name!r} already exists in this workspace"
         )
+    check_webhook_url(payload.webhook_url)
     tool = Tool(workspace_id=workspace.id, **payload.model_dump())
     session.add(tool)
     session.commit()
@@ -78,7 +85,11 @@ def get_tool(
     return ToolDetail.model_validate(tool)
 
 
-@router.patch("/{tool_id}", response_model=ToolDetail)
+@router.patch(
+    "/{tool_id}",
+    response_model=ToolDetail,
+    dependencies=[Depends(auth_service.require_full_account)],
+)
 def update_tool(
     tool_id: int,
     payload: ToolUpdate,
@@ -99,6 +110,8 @@ def update_tool(
         ).scalar_one_or_none()
         if clash is not None:
             raise HTTPException(status_code=409, detail="Tool name already in use")
+    if fields.get("webhook_url"):
+        check_webhook_url(fields["webhook_url"])
     for key, value in fields.items():
         if value is not None:
             setattr(tool, key, value)
@@ -120,7 +133,11 @@ def delete_tool(
     session.commit()
 
 
-@router.post("/{tool_id}/test", response_model=ToolTestResponse)
+@router.post(
+    "/{tool_id}/test",
+    response_model=ToolTestResponse,
+    dependencies=[Depends(auth_service.require_full_account)],
+)
 def test_tool(
     tool_id: int,
     payload: ToolTestRequest,
@@ -134,6 +151,7 @@ def test_tool(
     if tool is None or tool.workspace_id != workspace.id:
         raise HTTPException(status_code=404, detail="Tool not found")
 
+    check_webhook_url(tool.webhook_url)
     headers = {"Content-Type": "application/json"}
     if tool.auth_header:
         headers["Authorization"] = tool.auth_header

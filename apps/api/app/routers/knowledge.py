@@ -1,13 +1,13 @@
 """Knowledge base endpoints scoped per workspace.
 
-Upload accepts txt/md/pdf up to ~10MB. Ingestion (chunk + embed + Qdrant
-upsert) happens in a background task so the HTTP request returns
-immediately with status="processing". The client polls (or the future
-WebSocket pushes) until status flips to "ready" or "failed".
+Upload accepts txt/md/pdf up to 4 MB. The document is chunked, embedded and
+stored before the response, so it comes back as "ready" or "failed".
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile, status
+from dataclasses import asdict
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -19,11 +19,12 @@ from app.schemas import (
     KnowledgeSearchRequest,
     KnowledgeSearchResponse,
 )
-from app.services import auth_service, knowledge_service
+from app.services import auth_service, demo, knowledge_service
+from app.services.vector_store import store
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/knowledge", tags=["knowledge"])
 
-MAX_BYTES = 10 * 1024 * 1024
+MAX_BYTES = 4 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".txt", ".md", ".pdf"}
 
 
@@ -47,10 +48,9 @@ def list_docs(
 @router.post(
     "",
     response_model=KnowledgeDocPublic,
-    status_code=status.HTTP_202_ACCEPTED,
+    status_code=status.HTTP_201_CREATED,
 )
-async def upload_doc(
-    background_tasks: BackgroundTasks,
+def upload_doc(
     file: UploadFile = File(...),
     workspace: Workspace = Depends(auth_service.require_workspace_role("admin")),
     user: User = Depends(auth_service.current_user),
@@ -65,7 +65,7 @@ async def upload_doc(
             detail=f"Unsupported file type {extension!r}. Allowed: {sorted(ALLOWED_EXTENSIONS)}",
         )
 
-    content = await file.read()
+    content = file.file.read(MAX_BYTES + 1)
     if len(content) == 0:
         raise HTTPException(status_code=400, detail="Empty file")
     if len(content) > MAX_BYTES:
@@ -74,6 +74,7 @@ async def upload_doc(
             detail=f"File too large; max {MAX_BYTES // (1024 * 1024)} MB",
         )
 
+    demo.limit_uploads(session, user, len(content))
     doc = KnowledgeDoc(
         workspace_id=workspace.id,
         filename=filename,
@@ -87,7 +88,7 @@ async def upload_doc(
     session.commit()
     session.refresh(doc)
 
-    background_tasks.add_task(knowledge_service.ingest_document_bg, doc.id, content)
+    knowledge_service.ingest(session, doc, content)
     return KnowledgeDocPublic.model_validate(doc)
 
 
@@ -112,7 +113,7 @@ def delete_doc(
     doc = session.get(KnowledgeDoc, doc_id)
     if doc is None or doc.workspace_id != workspace.id:
         raise HTTPException(status_code=404, detail="Document not found")
-    knowledge_service.delete_document_vectors(workspace.id, doc.id)
+    store.delete(doc)
     session.delete(doc)
     session.commit()
 
@@ -121,11 +122,11 @@ def delete_doc(
 def search_kb(
     payload: KnowledgeSearchRequest,
     workspace: Workspace = Depends(auth_service.require_workspace_role("viewer")),
+    user: User | None = Depends(auth_service.optional_user),
+    session: Session = Depends(get_session),
 ) -> KnowledgeSearchResponse:
-    raw_hits = knowledge_service.search(
-        workspace_id=workspace.id, query=payload.query, limit=payload.limit
-    )
+    demo.limit_searches(session, user)
+    hits = knowledge_service.search(workspace.id, payload.query, payload.limit)
     return KnowledgeSearchResponse(
-        query=payload.query,
-        hits=[KnowledgeSearchHit(**h) for h in raw_hits],
+        query=payload.query, hits=[KnowledgeSearchHit(**asdict(hit)) for hit in hits]
     )

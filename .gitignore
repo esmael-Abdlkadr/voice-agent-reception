@@ -35,3 +35,8 @@ minio-data/
 
 # TS incremental build cache
 *.tsbuildinfo
+.vercel
+
+# Hosting links
+.vercel
+livekit.toml

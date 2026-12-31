@@ -1,26 +1,19 @@
-"""Server-Sent Events endpoint streaming live call activity to the dashboard.
+"""Server-Sent Events stream of live call activity for the dashboard.
 
-Browsers' EventSource API can't send a custom Authorization header, so we
-accept the bearer token as a query string param (`?token=...`). This works
-fine over HTTPS in production; over plain HTTP only on localhost.
-
-The stream:
-  1. On connect, sends a snapshot of every active call across the user's
-     workspaces (events of type `call`).
-  2. Then forwards every subsequently-published call event whose
-     `workspace_id` is one the user belongs to.
-
-A heartbeat comment is emitted every 25s to keep proxies from closing
-idle connections.
+EventSource cannot send an Authorization header, so the token is a query
+parameter. On connect the stream sends every active call, then each new
+event. It closes after STREAM_SECONDS; the browser reconnects by itself and
+continues from the last event id.
 """
 from __future__ import annotations
 
 import asyncio
 import json
-import logging
+import time
 from typing import AsyncIterator
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -29,20 +22,26 @@ from app.db import SessionFactory, get_session
 from app.models import Call, User, WorkspaceMember
 from app.schemas import CallSummary
 from app.services import auth_service
-from app.services.events import subscribe
+from app.services import events
 
-log = logging.getLogger(__name__)
+STREAM_SECONDS = 50
+POLL_SECONDS = 1.0
 
 router = APIRouter(prefix="/events", tags=["events"])
 
 
-def _allowed_workspace_ids(user: User) -> set[int]:
-    """Workspaces the user is allowed to see events for."""
+def _roles(user: User) -> dict[int, str]:
     with SessionFactory() as session:
-        memberships = session.execute(
-            select(WorkspaceMember.workspace_id).where(WorkspaceMember.user_id == user.id)
-        ).scalars().all()
-    return set(memberships)
+        rows = session.execute(
+            select(WorkspaceMember.workspace_id, WorkspaceMember.role).where(
+                WorkspaceMember.user_id == user.id
+            )
+        )
+        return {workspace_id: role for workspace_id, role in rows}
+
+
+def _can_see(user: User, roles: dict[int, str], workspace_id: int, owner_id: int | None) -> bool:
+    return roles.get(workspace_id) in ("owner", "admin") or owner_id == user.id
 
 
 def _current_user_from_token(
@@ -65,62 +64,55 @@ def _current_user_from_token(
     return user
 
 
-def _snapshot_active_calls(allowed_ws: set[int]) -> list[dict]:
-    """Active calls across every workspace the user can see, freshly read
-    from the DB so reconnect-after-page-refresh works."""
-    if not allowed_ws:
-        return []
+def _active_calls(user: User, roles: dict[int, str]) -> list[dict]:
     with SessionFactory() as session:
-        rows = session.execute(
+        calls = session.scalars(
             select(Call)
-            .where(Call.workspace_id.in_(allowed_ws), Call.status == "active")
+            .where(Call.workspace_id.in_(roles), Call.status == "active")
             .order_by(Call.started_at.desc())
-        ).scalars().all()
+        ).all()
     return [
         {
             "type": "call",
             "workspace_id": call.workspace_id,
+            "call_id": call.id,
             "data": CallSummary.model_validate(call).model_dump(mode="json"),
         }
-        for call in rows
+        for call in calls
+        if _can_see(user, roles, call.workspace_id, call.owner_user_id)
     ]
 
 
+def _message(payload: dict, event_id: int | None = None) -> str:
+    prefix = f"id: {event_id}\n" if event_id is not None else ""
+    return f"{prefix}data: {json.dumps(payload)}\n\n"
+
+
+async def _stream(user: User, last_event_id: int | None) -> AsyncIterator[str]:
+    roles = await run_in_threadpool(_roles, user)
+    cursor = last_event_id
+    if cursor is None:
+        cursor = await run_in_threadpool(events.latest_id)
+    yield f"retry: 1000\nid: {cursor}\n\n"
+    for payload in await run_in_threadpool(_active_calls, user, roles):
+        yield _message(payload)
+
+    deadline = time.monotonic() + STREAM_SECONDS
+    while time.monotonic() < deadline:
+        for event in await run_in_threadpool(events.events_after, cursor, set(roles)):
+            cursor = event.id
+            if _can_see(user, roles, event.workspace_id, event.owner_user_id):
+                yield _message(event.payload, event.id)
+        await asyncio.sleep(POLL_SECONDS)
+
+
 @router.get("")
-async def stream(user: User = Depends(_current_user_from_token)) -> StreamingResponse:
-    allowed = _allowed_workspace_ids(user)
-
-    async def gen() -> AsyncIterator[bytes]:
-        yield b": connected\n\n"
-        for event in _snapshot_active_calls(allowed):
-            yield _sse_data(event)
-
-        sub = subscribe()
-
-        try:
-            while True:
-                try:
-                    event = await asyncio.wait_for(sub.__anext__(), timeout=25.0)
-                except asyncio.TimeoutError:
-                    yield b": ping\n\n"
-                    continue
-                except StopAsyncIteration:
-                    break
-                if event.get("workspace_id") in allowed:
-                    yield _sse_data(event)
-        finally:
-            await sub.aclose()
-
+async def stream(
+    user: User = Depends(_current_user_from_token),
+    last_event_id: int | None = Header(default=None),
+) -> StreamingResponse:
     return StreamingResponse(
-        gen(),
+        _stream(user, last_event_id),
         media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache, no-transform",
-            "X-Accel-Buffering": "no",
-            "Connection": "keep-alive",
-        },
+        headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
     )
-
-
-def _sse_data(event: dict) -> bytes:
-    return f"data: {json.dumps(event)}\n\n".encode("utf-8")

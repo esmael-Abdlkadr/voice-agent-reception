@@ -15,14 +15,15 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "VoiceOps",
-  description: "Voice-AI ops console for customer support agencies.",
+  title: "VoiceOps: an AI receptionist you can call",
+  description:
+    "Call a voice agent that answers from a company's documents, takes bookings and brings in a person when needed.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`dark ${sans.variable} ${mono.variable}`}>
-      <body className="bg-zinc-950 font-sans text-zinc-100 antialiased">
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+      <body className="bg-ink-950 font-sans text-ink-100 antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
