@@ -81,7 +81,7 @@ function CallStage({
       <ol
         ref={list}
         aria-label="Conversation"
-        className="h-64 space-y-3 overflow-y-auto pr-2 [mask-image:linear-gradient(to_bottom,transparent,black_2.5rem)] sm:h-72"
+        className="h-64 space-y-3 overflow-y-auto pr-2 [mask-image:linear-gradient(to_bottom,transparent,black_2.5rem)] sm:h-72 wide:h-96"
       >
         <li aria-hidden className="h-8" />
         {lines.length === 0 && (
@@ -94,7 +94,7 @@ function CallStage({
             key={line.id}
             className={
               i === lines.length - 1
-                ? "max-w-3xl text-2xl font-semibold leading-snug tracking-tight sm:text-3xl"
+                ? "max-w-3xl text-2xl font-semibold leading-snug tracking-tight sm:text-3xl wide:max-w-4xl wide:text-4xl"
                 : "max-w-2xl leading-6 text-desk-soft"
             }
           >

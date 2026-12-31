@@ -33,11 +33,11 @@ export function ExampleCall() {
 
   return (
     <section aria-label="An example call" className="on-desk bg-desk text-white">
-      <div className="mx-auto max-w-[1320px] px-5 pb-14 pt-9 sm:px-10">
+      <div className="site pb-14 pt-9 wide:pt-12">
         <KeyRack rooms={rooms} wide />
-        <div className="mt-10 grid min-h-[200px] items-start gap-x-14 gap-y-8 border-t border-desk-line pt-8 lg:grid-cols-[1fr_440px]">
+        <div className="mt-10 grid min-h-[12.5rem] items-start gap-x-14 gap-y-8 border-t border-desk-line pt-8 lg:grid-cols-[1fr_27.5rem]">
           <div>
-            <p aria-hidden className="min-h-[7.5rem] max-w-3xl text-2xl font-semibold leading-snug tracking-tight sm:text-[2rem]">
+            <p aria-hidden className="min-h-[7.5rem] max-w-3xl text-2xl font-semibold leading-snug tracking-tight sm:text-[2rem] wide:text-[2.5rem]">
               <span className="text-desk-soft">{line.who}: </span>
               {line.text}
             </p>

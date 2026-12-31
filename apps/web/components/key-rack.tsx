@@ -64,7 +64,7 @@ function Hook({
   const label = String(number).padStart(2, "0");
   return (
     <li
-      className={`relative ${wide ? "min-w-0 max-w-[62px] flex-1 sm:max-w-[80px]" : "w-[58px] sm:w-[66px]"}`}
+      className={`relative ${wide ? "min-w-0 max-w-[3.875rem] flex-1 sm:max-w-[5rem] wide:max-w-[7rem]" : "w-[3.625rem] sm:w-[4.125rem]"}`}
       style={{ "--lean": lean } as CSSProperties}
     >
       <svg viewBox="0 0 72 142" className="block w-full overflow-visible">

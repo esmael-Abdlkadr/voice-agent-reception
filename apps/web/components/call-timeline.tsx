@@ -76,7 +76,7 @@ function Action({ action, details }: { action: StreamedTool; details?: Details }
       <summary className={`${style} cursor-pointer list-none transition hover:brightness-95`}>
         {label}
       </summary>
-      <pre className="mt-2 max-w-2xl overflow-x-auto whitespace-pre-wrap rounded-lg bg-ink-900 p-3 font-mono text-[13px] leading-5 text-ink-300">
+      <pre className="mt-2 max-w-2xl overflow-x-auto whitespace-pre-wrap rounded-lg bg-ink-900 p-3 font-mono text-[0.8125rem] leading-5 text-ink-300">
         {`${action.tool_name}, ${action.duration_ms} ms\nsent ${JSON.stringify(details.args)}\ngot ${JSON.stringify(details.result)}`}
       </pre>
     </details>

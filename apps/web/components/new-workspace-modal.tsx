@@ -102,7 +102,7 @@ export function NewWorkspaceModal({ open, onClose, onCreated }: Props) {
             className="mt-2 w-full rounded-lg border border-ink-700 bg-white px-3 py-2.5 text-sm text-ink-100 placeholder:text-ink-600 outline-none transition focus:border-accent-400/60 focus:shadow-glow"
           />
           {error && (
-            <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[13px] text-rose-700">
+            <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[0.8125rem] text-rose-700">
               {error}
             </p>
           )}

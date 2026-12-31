@@ -104,7 +104,7 @@ export function CallDesk({
 
   return (
     <section ref={desk} className="on-desk flex-1 bg-desk text-white">
-      <div className="mx-auto grid max-w-[1240px] gap-x-14 gap-y-10 px-5 pb-10 pt-8 sm:px-10 sm:pt-10 lg:grid-cols-[1fr_360px]">
+      <div className="mx-auto grid max-w-[77.5rem] wide:max-w-[100rem] gap-x-14 gap-y-10 px-5 pb-10 pt-8 sm:px-10 sm:pt-10 lg:grid-cols-[1fr_22.5rem] wide:grid-cols-[1fr_30rem]">
         {connection ? (
           <>
             <h1 className="sr-only">On the phone with {name}</h1>
@@ -176,7 +176,7 @@ export function CallDesk({
 
       {board && board.rooms.length > 0 && (
         <div className="border-t border-desk-line">
-          <div className="mx-auto max-w-[1240px] px-5 py-9 sm:px-10">
+          <div className="mx-auto max-w-[77.5rem] px-5 py-9 sm:px-10 wide:max-w-[100rem] wide:py-12">
             <RoomRack board={board} changed={changed} day={day} onDay={setDay} />
           </div>
         </div>

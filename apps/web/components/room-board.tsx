@@ -30,8 +30,8 @@ export function RoomBoard({ board, changed }: { board: Board; changed: Set<strin
             {board.days.map((day) => {
               const { weekday, number, full } = parts(day);
               return (
-                <th key={day} scope="col" aria-label={full} className="min-w-10 pb-1.5 font-normal">
-                  <span className="block text-[13px] text-ink-500">{weekday}</span>
+                <th key={day} scope="col" aria-label={full} className="min-w-9 pb-1.5 font-normal">
+                  <span className="block text-[0.8125rem] text-ink-500">{weekday}</span>
                   <span className="block text-base font-bold tabular-nums">{number}</span>
                 </th>
               );
@@ -46,7 +46,7 @@ export function RoomBoard({ board, changed }: { board: Board; changed: Set<strin
                   <RoomTag name={room.name} index={index} />
                   <span>
                     <span className="block font-semibold">{room.name}</span>
-                    <span className="block text-[13px] text-ink-500">${room.nightly_rate} a night</span>
+                    <span className="block text-[0.8125rem] text-ink-500">${room.nightly_rate} a night</span>
                   </span>
                 </span>
               </th>
@@ -62,7 +62,7 @@ export function RoomBoard({ board, changed }: { board: Board; changed: Set<strin
                       : ""
                   }`}
                 >
-                  {free === 0 ? <span className="text-[13px] font-medium">Full</span> : free}
+                  {free === 0 ? <span className="text-[0.8125rem] font-medium">Full</span> : free}
                 </td>
               ))}
             </tr>

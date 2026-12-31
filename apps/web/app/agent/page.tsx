@@ -127,7 +127,7 @@ function AgentConfig() {
 
       <ReadOnlyBanner />
 
-      <div className="grid gap-5 lg:grid-cols-[240px_1fr]">
+      <div className="grid gap-5 lg:grid-cols-[15rem_1fr]">
         <aside className="space-y-1.5">
           {agents.length === 0 && selectedId !== -1 ? (
             <button
@@ -159,7 +159,7 @@ function AgentConfig() {
                 <div className="truncate text-sm font-medium text-ink-100">
                   {agent.name}
                 </div>
-                <div className="truncate text-[13px] text-ink-500">
+                <div className="truncate text-[0.8125rem] text-ink-500">
                   {agent.is_active ? "active" : "inactive"} · {agent.llm_model}
                 </div>
               </div>
@@ -284,84 +284,87 @@ function AgentForm({
         <h2 className="text-base font-medium text-ink-100">
           {isNew ? "New agent" : agent!.name}
         </h2>
-        <p className="mt-0.5 text-[13px] text-ink-500">
+        <p className="mt-0.5 text-[0.8125rem] text-ink-500">
           {isNew
             ? "Configure the agent that will answer calls."
             : `Last updated ${new Date(agent!.updated_at).toLocaleString()}`}
         </p>
       </div>
 
-      <Field label="Name" hint="Internal label. Customers never hear this.">
-        <input
-          type="text"
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Support Agent"
-          className={inputClass}
-        />
-      </Field>
-
-      <Field
-        label="Greeting"
-        hint="The first thing callers hear. Short and warm."
-      >
-        <textarea
-          value={greeting}
-          onChange={(e) => setGreeting(e.target.value)}
-          rows={2}
-          placeholder="Thanks for calling Acme Support, how can I help?"
-          className={inputClass}
-        />
-      </Field>
-
-      <Field
-        label="Persona prompt"
-        hint="System instructions for tone, scope, and guardrails."
-      >
-        <textarea
-          value={persona}
-          onChange={(e) => setPersona(e.target.value)}
-          rows={8}
-          placeholder="You are a friendly customer support agent for Acme. Stay focused on Acme product questions. Escalate billing issues to a human..."
-          className={`${inputClass} font-mono text-[13px]`}
-        />
-      </Field>
-
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Cartesia voice ID" hint="Paste a Cartesia voice UUID.">
+      <div className="grid gap-6 wide:grid-cols-[2fr_3fr] wide:grid-rows-[auto_auto_auto_1fr] wide:gap-x-10">
+        <Field label="Name" hint="Internal label. Customers never hear this.">
           <input
             type="text"
-            value={voiceId}
-            onChange={(e) => setVoiceId(e.target.value)}
-            placeholder={DEFAULT_CARTESIA_VOICE}
-            className={`${inputClass} font-mono text-[12px]`}
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Support Agent"
+            className={inputClass}
           />
         </Field>
-        <Field label="LLM model" hint="Powers reasoning + tool use.">
-          <select
-            value={llmModel}
-            onChange={(e) => setLlmModel(e.target.value)}
-            className={inputClass}
-          >
-            {LLM_MODELS.map((m) => (
-              <option key={m.value} value={m.value} className="bg-ink-900">
-                {m.label}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
 
-      <label className="flex items-center gap-2 text-sm text-ink-300">
-        <input
-          type="checkbox"
-          checked={isActive}
-          onChange={(e) => setIsActive(e.target.checked)}
-          className="h-4 w-4 rounded border-ink-700 bg-ink-900 accent-accent-400"
-        />
-        Active: route incoming calls to this agent
-      </label>
+        <Field
+          label="Greeting"
+          hint="The first thing callers hear. Short and warm."
+        >
+          <textarea
+            value={greeting}
+            onChange={(e) => setGreeting(e.target.value)}
+            rows={2}
+            placeholder="Thanks for calling Acme Support, how can I help?"
+            className={inputClass}
+          />
+        </Field>
+
+        <Field
+          label="Persona prompt"
+          hint="System instructions for tone, scope, and guardrails."
+          className="wide:col-start-2 wide:row-span-4 wide:row-start-1"
+        >
+          <textarea
+            value={persona}
+            onChange={(e) => setPersona(e.target.value)}
+            rows={8}
+            placeholder="You are a friendly customer support agent for Acme. Stay focused on Acme product questions. Escalate billing issues to a human..."
+            className={`${inputClass} font-mono text-[0.8125rem] wide:min-h-[30rem] wide:text-sm`}
+          />
+        </Field>
+
+        <div className="grid gap-5 sm:grid-cols-2 wide:grid-cols-1">
+          <Field label="Cartesia voice ID" hint="Paste a Cartesia voice UUID.">
+            <input
+              type="text"
+              value={voiceId}
+              onChange={(e) => setVoiceId(e.target.value)}
+              placeholder={DEFAULT_CARTESIA_VOICE}
+              className={`${inputClass} font-mono text-xs`}
+            />
+          </Field>
+          <Field label="LLM model" hint="Powers reasoning + tool use.">
+            <select
+              value={llmModel}
+              onChange={(e) => setLlmModel(e.target.value)}
+              className={inputClass}
+            >
+              {LLM_MODELS.map((m) => (
+                <option key={m.value} value={m.value} className="bg-ink-900">
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+
+        <label className="flex items-center gap-2 text-sm text-ink-300">
+          <input
+            type="checkbox"
+            checked={isActive}
+            onChange={(e) => setIsActive(e.target.checked)}
+            className="h-4 w-4 rounded border-ink-700 bg-ink-900 accent-accent-400"
+          />
+          Active: route incoming calls to this agent
+        </label>
+      </div>
 
       {error && (
         <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700">
@@ -413,19 +416,21 @@ const inputClass =
 function Field({
   label,
   hint,
+  className,
   children,
 }: {
   label: string;
   hint?: string;
+  className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div>
+    <div className={className}>
       <label className="block text-sm font-medium text-ink-500">
         {label}
       </label>
       {children}
-      {hint && <p className="mt-1.5 text-[13px] text-ink-500">{hint}</p>}
+      {hint && <p className="mt-1.5 text-[0.8125rem] text-ink-500">{hint}</p>}
     </div>
   );
 }

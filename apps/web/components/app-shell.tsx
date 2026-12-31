@@ -107,11 +107,11 @@ export function AppShell({
               href={item.href}
               onClick={() => setMenuOpen(false)}
               aria-current={active ? "page" : undefined}
-              className={`flex h-10 items-center gap-3 rounded-lg px-3 text-[15px] font-medium transition ${
+              className={`flex h-10 items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-medium transition ${
                 active ? "bg-accent-400 text-white" : "text-ink-300 hover:bg-ink-900 hover:text-ink-100"
               }`}
             >
-              <item.icon className="h-[18px] w-[18px]" />
+              <item.icon className="h-[1.125rem] w-[1.125rem]" />
               {item.label}
             </Link>
           );
@@ -153,7 +153,7 @@ export function AppShell({
         id="menu"
         className={`${
           menuOpen ? "flex" : "hidden"
-        } flex-1 flex-col bg-white lg:sticky lg:top-0 lg:z-20 lg:flex lg:h-screen lg:w-[248px] lg:flex-none lg:overflow-y-auto lg:border-r lg:border-ink-800`}
+        } flex-1 flex-col bg-white lg:sticky lg:top-0 lg:z-20 lg:flex lg:h-screen lg:w-[15.5rem] lg:flex-none lg:overflow-y-auto lg:border-r lg:border-ink-800`}
       >
         <div className="px-5 pb-5 pt-6">
           <div className="mb-5 hidden text-lg font-bold tracking-tight lg:block">VoiceOps</div>
@@ -170,9 +170,9 @@ export function AppShell({
           <button
             type="button"
             onClick={signOut}
-            className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-[15px] font-medium text-ink-300 transition hover:bg-ink-900 hover:text-ink-100"
+            className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-medium text-ink-300 transition hover:bg-ink-900 hover:text-ink-100"
           >
-            <LogOut className="h-[18px] w-[18px]" />
+            <LogOut className="h-[1.125rem] w-[1.125rem]" />
             Sign out
           </button>
         </div>

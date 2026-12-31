@@ -67,7 +67,7 @@ export default function LoginPage() {
 
   return (
     <main>
-      <header className="mx-auto flex max-w-[1320px] items-center justify-between px-5 py-5 sm:px-10">
+      <header className="site flex items-center justify-between py-5">
         <span className="text-lg font-bold tracking-tight">VoiceOps</span>
         <nav className="flex gap-6 text-sm font-medium text-ink-400">
           <a href="#sign-in" className="transition hover:text-ink-100">
@@ -79,8 +79,8 @@ export default function LoginPage() {
         </nav>
       </header>
 
-      <section className="mx-auto grid max-w-[1320px] items-end gap-x-14 gap-y-7 px-5 pb-10 pt-6 sm:px-10 lg:grid-cols-[1fr_380px] lg:pb-12 lg:pt-8">
-        <h1 className="display text-[2.65rem] sm:text-6xl xl:text-[5.1rem]">
+      <section className="site grid items-end gap-x-14 gap-y-7 pb-10 pt-6 lg:grid-cols-[1fr_23.75rem] lg:pb-12 lg:pt-8 wide:grid-cols-[1fr_27rem] wide:pb-16 wide:pt-12">
+        <h1 className="display text-[2.65rem] sm:text-6xl xl:text-[5.1rem] wide:text-[5.6rem]">
           Call the front desk. Maya picks up.
         </h1>
         <div>
@@ -102,7 +102,7 @@ export default function LoginPage() {
 
       <ExampleCall />
 
-      <section className="mx-auto grid max-w-[1320px] gap-x-20 gap-y-12 px-5 py-20 sm:px-10 lg:grid-cols-[5fr_7fr] lg:py-28">
+      <section className="site grid gap-x-20 gap-y-12 py-20 lg:grid-cols-[5fr_7fr] lg:py-28">
         <div>
           <h2 className="display text-4xl sm:text-5xl">She can&apos;t talk her way around the rules.</h2>
           <p className="mt-5 max-w-md text-lg leading-7 text-ink-400">
@@ -112,7 +112,7 @@ export default function LoginPage() {
         </div>
         <dl className="divide-y divide-ink-700/60 border-y border-ink-700/60">
           {RULES.map((rule) => (
-            <div key={rule.title} className="grid gap-x-8 gap-y-1.5 py-6 sm:grid-cols-[220px_1fr]">
+            <div key={rule.title} className="grid gap-x-8 gap-y-1.5 py-6 sm:grid-cols-[13.75rem_1fr]">
               <dt className="text-lg font-bold leading-7 tracking-tight">{rule.title}</dt>
               <dd className="leading-7 text-ink-400">{rule.body}</dd>
             </div>
@@ -121,7 +121,7 @@ export default function LoginPage() {
       </section>
 
       <section className="bg-fob-1">
-        <div className="mx-auto grid max-w-[1320px] gap-x-20 gap-y-12 px-5 py-20 sm:px-10 lg:grid-cols-[7fr_5fr] lg:py-24">
+        <div className="site grid gap-x-20 gap-y-12 py-20 lg:grid-cols-[7fr_5fr] lg:py-24">
           <div className="lg:order-last">
             <h2 className="display text-4xl sm:text-5xl">Six difficult callers test her.</h2>
             <p className="mt-5 max-w-md text-lg leading-7 text-ink-200">
@@ -141,7 +141,7 @@ export default function LoginPage() {
       </section>
 
       <section className="on-desk bg-desk text-white">
-        <div className="mx-auto grid max-w-[1320px] gap-x-20 gap-y-14 px-5 py-20 sm:px-10 lg:grid-cols-[7fr_5fr] lg:py-24">
+        <div className="site grid gap-x-20 gap-y-14 py-20 lg:grid-cols-[7fr_5fr] lg:py-24">
           <div>
             <h2 className="display text-4xl sm:text-6xl">Ask her for a room.</h2>
             <p className="mt-5 max-w-md text-lg leading-7 text-desk-soft">

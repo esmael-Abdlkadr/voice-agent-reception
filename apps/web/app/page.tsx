@@ -53,23 +53,25 @@ function LiveOperationsView() {
           )}
         </header>
 
-        <section className="mb-12">
-          {active.length === 0 ? (
-            <EmptyActive />
-          ) : (
-            <div className="space-y-3">
-              {active.map((c) => (
-                <JoinCallPanel key={c.id} call={c} />
-              ))}
-            </div>
-          )}
-        </section>
+        <div className="wide:grid wide:grid-cols-[minmax(0,1fr)_auto] wide:gap-x-16">
+          <section className="mb-12">
+            {active.length === 0 ? (
+              <EmptyActive />
+            ) : (
+              <div className="space-y-3">
+                {active.map((c) => (
+                  <JoinCallPanel key={c.id} call={c} />
+                ))}
+              </div>
+            )}
+          </section>
 
-        <dl className="mb-12 flex flex-wrap gap-x-8 gap-y-5 sm:gap-x-14">
-          <Stat label="calls today" value={today.count.toString()} />
-          <Stat label="finished" value={today.completedCount.toString()} />
-          <Stat label="average length" value={today.avgDurationLabel} />
-        </dl>
+          <dl className="mb-12 flex flex-wrap gap-x-8 gap-y-5 sm:gap-x-14 wide:pt-8">
+            <Stat label="calls today" value={today.count.toString()} />
+            <Stat label="finished" value={today.completedCount.toString()} />
+            <Stat label="average length" value={today.avgDurationLabel} />
+          </dl>
+        </div>
 
         <section>
           <SectionHeader
@@ -78,7 +80,7 @@ function LiveOperationsView() {
               recent.length > 0 ? (
                 <Link
                   href="/calls"
-                  className="group inline-flex items-center gap-1 text-[13px] text-ink-400 transition hover:text-accent-400"
+                  className="group inline-flex items-center gap-1 text-[0.8125rem] text-ink-400 transition hover:text-accent-400"
                 >
                   All calls
                   <ArrowUpRight className="h-3 w-3 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -96,7 +98,7 @@ function LiveOperationsView() {
                 <li key={c.id}>
                   <Link
                     href={`/calls?call=${c.id}`}
-                    className="grid gap-x-6 gap-y-1 px-5 py-4 transition hover:bg-ink-950 sm:grid-cols-[210px_1fr_auto] sm:items-baseline"
+                    className="grid gap-x-6 gap-y-1 px-5 py-4 transition hover:bg-ink-950 sm:grid-cols-[13.125rem_1fr_auto] sm:items-baseline"
                   >
                     <span className="truncate font-semibold">{callerLabel(c)}</span>
                     <span className="line-clamp-2 text-sm leading-5 text-ink-400 sm:line-clamp-1">
