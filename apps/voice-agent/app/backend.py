@@ -18,6 +18,10 @@ def _words(text: str) -> set[str]:
     return set(re.findall(r"\w+", text.lower()))
 
 
+def _letters(text: str) -> str:
+    return re.sub(r"[\W_]", "", text.casefold())
+
+
 def first_json(answer: str) -> str:
     """The JSON object in a model's answer, without the words or fences around it."""
     return answer[answer.find("{") : answer.rfind("}") + 1]
@@ -67,6 +71,9 @@ class CallRecord:
         self._start = time.monotonic()
         self._turns: list[dict[str, Any]] = []
         self._tools: list[dict[str, Any]] = []
+        self._questions: list[str] = []
+        self._next_question: str | None = None
+        self.prices: dict[tuple[str, int, str], int] = {}
         self._pending: set[asyncio.Task[None]] = set()
         self.escalation_reason: str | None = None
         self.person_joined = False
@@ -102,6 +109,8 @@ class CallRecord:
         log.info("Saved call %s: HTTP %s", self.room, response.status_code)
 
     def turn(self, role: str, text: str) -> None:
+        if role == "user":
+            self._next_question = None
         turn = {"role": role, "text": text, "ts_ms": self.now_ms()}
         self._turns.append(turn)
         self._stream("turn", **turn)
@@ -134,12 +143,41 @@ class CallRecord:
     def last_said(self, role: str) -> str:
         return next((t["text"] for t in reversed(self._turns) if t["role"] == role), "")
 
-    def guest_answered(self, *patterns: str) -> bool:
-        """True if the agent just asked a question that has all of this in it and got a reply."""
+    def looked_up(self, topic: str) -> bool:
+        """True if the agent already searched the documents for this topic."""
+        return any(
+            t["tool_name"] == "search_knowledge_base"
+            and t["status"] == "success"
+            and topic in t["args_json"]["query"].lower()
+            for t in self._tools
+        )
+
+    def will_ask(self, question: str) -> None:
+        """Keep the whole question, because a guest who answers early cuts it off."""
+        self._questions.append(_letters(question))
+
+    def ask_next(self, question: str) -> None:
+        """The agent says exactly this next, so a model cannot claim that the work is done."""
+        self._next_question = question
+
+    def take_question(self) -> str | None:
+        question, self._next_question = self._next_question, None
+        return question
+
+    def guest_answered(self, *patterns: str, early: str = "") -> bool:
+        """True if the agent just asked a question that has all of this in it and got a reply.
+
+        A guest may say yes before the question ends. Then the part they heard must have all
+        of this in it, and `early` too.
+        """
         if not self._turns or self._turns[-1]["role"] != "user":
             return False
-        asked = self.last_said("agent")
-        return "?" in asked and all(re.search(p, asked, re.IGNORECASE) for p in patterns)
+        heard = self.last_said("agent")
+        if "?" not in heard:
+            if not any(question.startswith(_letters(heard)) for question in self._questions):
+                return False
+            patterns = (*patterns, early)
+        return all(re.search(p, heard, re.IGNORECASE) for p in patterns)
 
     def escalate(self, reason: str) -> None:
         self.escalation_reason = reason

@@ -31,7 +31,7 @@ The rooftop pool is open from 6 AM to 10 PM. The fitness center is open 24 hours
 Harbor Grill serves breakfast from 6:30 to 10:30 AM and dinner from 5:30 to 10:30 PM. The Lobby Cafe serves coffee and light food all day. Room service is available 24 hours.
 
 ## Getting here
-From the airport, take Harbor Boulevard exit 4. The hotel is on the right after the marina. The airport shuttle runs every 30 minutes from 5 AM to midnight and costs 15 dollars per person. Guests reserve it at the front desk. The downtown train station is a 5-minute walk away.
+The address is 88 Harbor Boulevard, downtown. From the airport, take Harbor Boulevard exit 4. The hotel is on the right after the marina. The airport shuttle runs every 30 minutes from 5 AM to midnight and costs 15 dollars per person. Guests reserve it at the front desk. The downtown train station is a 5-minute walk away.
 
 ## Reservations and groups
 A valid card holds the reservation and guests pay at check-out. Groups of 5 rooms or more can ask about group rates and event rooms. Guests can book, move or cancel a room by phone at any hour. To move or cancel, the guest gives the full name and the check-in date of the booking.

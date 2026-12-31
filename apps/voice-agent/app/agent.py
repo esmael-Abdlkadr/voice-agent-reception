@@ -87,8 +87,17 @@ def booking_rules(today: date) -> str:
 
 
 class Receptionist(Agent):
+    def __init__(self, record: CallRecord, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self._record = record
+
     async def llm_node(self, chat_ctx, tools, model_settings):
         """A question ends the turn, so the model cannot go on and answer for the guest."""
+        if question := self._record.take_question():
+            self._record.will_ask(question)
+            yield question
+            return
+        words = ""
         async with aclosing(
             Agent.default.llm_node(self, chat_ctx, tools, model_settings)
         ) as chunks:
@@ -97,8 +106,11 @@ class Receptionist(Agent):
                 if delta and delta.content and "?" in delta.content:
                     delta.content = delta.content[: delta.content.index("?") + 1]
                     delta.tool_calls = []
+                    self._record.will_ask(words + delta.content)
                     yield chunk
                     return
+                if delta and delta.content:
+                    words += delta.content
                 yield chunk
 
     async def tts_node(self, text, model_settings):
@@ -197,6 +209,7 @@ def _receptionist(
     phone: str | None = None,
 ) -> Receptionist:
     return Receptionist(
+        record,
         instructions=f"{config['persona_prompt'] or DEFAULT_PERSONA}\n\n"
         + booking_rules(datetime.now(timezone.utc).date())
         + memory.about(known),

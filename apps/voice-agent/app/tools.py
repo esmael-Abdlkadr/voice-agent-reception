@@ -13,6 +13,7 @@ from app.backend import Backend, CallRecord
 NOT_FOUND_YET = ("First find the booking with find_booking.", {"error": "no_booking"})
 WRONG_YEAR_DAYS = 90
 ANYTHING = ""
+ASKS_TO_CANCEL = r"\b(shall|should|want|like|can|may)\b.*\bcancel"
 ORDINALS = (
     "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth "
     "fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth thirtieth"
@@ -98,6 +99,29 @@ def _brief(booking: dict[str, Any]) -> dict[str, Any]:
     return {key: booking[key] for key in ("id", "check_in", "check_out", "room_type", "status")}
 
 
+def _proposal(
+    action: str, check_in: str, nights: int, num_guests: int, total_price: int | None
+) -> str | None:
+    """The question to ask before saving, or nothing when the dates are not valid."""
+    stay = _dates(check_in, nights)
+    if stay["check_out"] <= stay["check_in"]:
+        return None
+    guests = f"{num_guests} guest{'' if num_guests == 1 else 's'}"
+    price = f", at {total_price} dollars in total before tax" if total_price else ""
+    dates = f"{_day(stay['check_in'])} to {_day(stay['check_out'])}"
+    return f"Shall I {action}, from {dates}, for {guests}{price}?"
+
+
+def _ask_first(record: CallRecord, question: str | None) -> tuple[str, dict]:
+    if question:
+        record.ask_next(question)
+    return (
+        "Nothing is saved yet. Ask one question with the full name, dates, room, number of guests "
+        "and price, and wait for the guest to say yes.",
+        {"error": "not_confirmed"},
+    )
+
+
 def build_tools(
     backend: Backend, record: CallRecord, webhooks: list[dict[str, Any]], caller_phone: str | None
 ) -> list[FunctionTool]:
@@ -172,6 +196,10 @@ def build_tools(
             offers = response.json()
             if not offers:
                 return "No room is big enough for that many guests.", {"free": []}
+            for offer in offers:
+                if offer["free"]:
+                    room = (check_in, nights, offer["room_type"])
+                    record.prices[room] = offer["total_price"]
             stay = _dates(check_in, nights)
             lines = [f"{_day(stay['check_in'])} to {_day(stay['check_out'])}:"]
             lines += [_describe(offer, nights) for offer in offers]
@@ -214,12 +242,12 @@ def build_tools(
         async def book() -> tuple[str, dict]:
             if not record.knows_guest(guest_name):
                 return "The guest has not given a name yet. Ask for it.", {"error": "no_name"}
-            if not record.guest_answered(*map(re.escape, guest_name.split())):
-                return (
-                    "Not booked yet. First repeat the full name, dates, room, number of guests "
-                    "and price in one question, and wait for the guest to say yes.",
-                    {"error": "not_confirmed"},
-                )
+            if not record.guest_answered(
+                *map(re.escape, guest_name.split()), early=_spoken_day(check_in)
+            ):
+                price = record.prices.get((check_in, nights, room_type))
+                action = f"book the {room_type} for {guest_name}"
+                return _ask_first(record, _proposal(action, check_in, nights, num_guests, price))
             response = await backend.request(
                 "POST",
                 "/reservations",
@@ -296,11 +324,9 @@ def build_tools(
             if record.booking is None:
                 return NOT_FOUND_YET
             if not record.guest_answered(_spoken_day(check_in)):
-                return (
-                    "Not changed yet. Ask in one question if you should change the booking to the "
-                    "new check-in date, nights and room, and wait for a yes.",
-                    {"error": "not_confirmed"},
-                )
+                price = record.prices.get((check_in, nights, room_type))
+                action = f"change your booking to the {room_type}"
+                return _ask_first(record, _proposal(action, check_in, nights, num_guests, price))
             response = await backend.request(
                 "PATCH",
                 f"/reservations/{record.booking['id']}/stay",
@@ -328,9 +354,12 @@ def build_tools(
         async def cancel() -> tuple[str, dict]:
             if record.booking is None:
                 return NOT_FOUND_YET
-            if not record.guest_answered("cancel"):
+            if not record.guest_answered("cancel", early=ASKS_TO_CANCEL):
+                if record.looked_up("cancel"):
+                    record.ask_next(f"Shall I cancel the booking: {_booking(record.booking)}?")
                 return (
-                    "Not cancelled yet. Ask the guest if you should cancel it, and wait for a yes.",
+                    "Nothing is cancelled yet. Look up the cancellation rules, tell the guest if "
+                    "there is a charge, ask if you should cancel it, and wait for a yes.",
                     {"error": "not_confirmed"},
                 )
             response = await backend.request(
